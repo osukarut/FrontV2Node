@@ -1,65 +1,114 @@
-import Image from "next/image";
+import { HomeDynamic } from '@/components/home/home-dynamic';
 
-export default function Home() {
+export interface Product {
+  id: string;
+  name: string;
+  price: number;
+  image_url?: string;
+  imageId?: string;
+  category?: string;
+}
+
+async function getFeaturedProducts(limit: number = 10): Promise<Product[]> {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/inventory/?sort=best_selling&limit=${limit}`, {
+      next: { revalidate: 10 }
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.map((item: any) => ({
+      id: item.id.toString(),
+      name: item.name,
+      price: item.price,
+      image_url: item.image_url,
+      imageId: item.sku,
+      category: item.category_id?.toString(),
+      is_offer: item.is_offer,
+      offer_price: item.offer_price,
+      description: item.description,
+      stock: item.stock,
+      images: item.images || []
+    }));
+  } catch (error) {
+    return [];
+  }
+}
+
+async function getCategories() {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/categories/`, {
+      next: { revalidate: 60 }
+    });
+    if (!res.ok) return [];
+    return await res.json();
+  } catch (error) {
+    return [];
+  }
+}
+
+async function getCarouselMedia() {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/media/carousel`, {
+      next: { revalidate: 10 }
+    });
+    if (!res.ok) return [];
+    return await res.json();
+  } catch (error) {
+    return [];
+  }
+}
+
+async function getSiteConfig() {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/site-config`, {
+      next: { revalidate: 0 }
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (error) {
+    return null;
+  }
+}
+
+async function getHomeFeatures() {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/home-features`, {
+      next: { revalidate: 0 }
+    });
+    if (!res.ok) return [];
+    return await res.json();
+  } catch (error) {
+    return [];
+  }
+}
+
+export default async function Home() {
+  // Iniciamos todas las peticiones en paralelo
+  const configPromise = getSiteConfig();
+  const carouselPromise = getCarouselMedia();
+  const categoriesPromise = getCategories();
+  const featuresPromise = getHomeFeatures();
+
+  // Esperamos los resultados básicos
+  const [config, carouselMedia, categories, homeFeatures] = await Promise.all([
+    configPromise,
+    carouselPromise,
+    categoriesPromise,
+    featuresPromise
+  ]);
+
+  // Una vez tenemos el config (o el default), pedimos los productos destacados
+  // Esto elimina el waterfall previo donde esperábamos a config ANTES de empezar el resto
+  const productsCount = config?.home_products_count || 8;
+  const featuredProducts = await getFeaturedProducts(productsCount);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <HomeDynamic
+      featuredProducts={featuredProducts}
+      carouselMedia={carouselMedia}
+      categories={categories}
+      config={config}
+      homeFeatures={homeFeatures}
+    />
   );
 }

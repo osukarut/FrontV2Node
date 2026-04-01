@@ -1,0 +1,136 @@
+{
+  "placeholderImages": [
+    {
+      "id": "hero",
+      "description": "A modern and clean medical environment.",
+      "imageUrl": "https://images.unsplash.com/photo-1578496479531-32e296d5c6e1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bWVkaWNhbCUyMGxhYm9yYXRvcnl8ZW58MHx8fHwxNzY1MzgxNjk4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "medical laboratory"
+    },
+    {
+      "id": "about",
+      "description": "A team of dedicated medical professionals.",
+      "imageUrl": "https://images.unsplash.com/photo-1516841273335-e39b37888115?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxtZWRpY2FsJTIwdGVhbXxlbnwwfHx8fDE3NjUzOTU1NTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "medical team"
+    },
+    {
+      "id": "carousel-1",
+      "description": "Advanced medical equipment in a lab.",
+      "imageUrl": "https://images.unsplash.com/photo-1706777268519-f7aa1898b823?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxtZWRpY2FsJTIwdGVjaG5vbG9neXxlbnwwfHx8fDE3NjUzNDY4NjB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "medical technology"
+    },
+    {
+      "id": "carousel-2",
+      "description": "Close-up of high-quality dental tools.",
+      "imageUrl": "https://images.unsplash.com/photo-1758205307783-f31fe8499814?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxkZW50YWwlMjB0b29sc3xlbnwwfHx8fDE3NjUzOTU1NTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dental tools"
+    },
+    {
+      "id": "carousel-3",
+      "description": "A friendly medical expert assisting a client.",
+      "imageUrl": "https://images.unsplash.com/photo-1739285388427-d6f85d12a8fc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxtZWRpY2FsJTIwY29uc3VsdGF0aW9ufGVufDB8fHx8MTc2NTM5NjEzMnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "medical consultation"
+    },
+    {
+      "id": "carousel-4",
+      "description": "A delivery person handing a package to a clinic.",
+      "imageUrl": "https://images.unsplash.com/photo-1630531210957-a14ecb2b3787?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxtZWRpY2FsJTIwZGVsaXZlcnl8ZW58MHx8fHwxNzY1Mzk2MTMyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "medical delivery"
+    },
+    {
+      "id": "carousel-5",
+      "description": "A person comparing prices on a tablet.",
+      "imageUrl": "https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxidWRnZXQlMjBwbGFubmluZ3xlbnwwfHx8fDE3NjUzOTYxMzJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "budget planning"
+    },
+    {
+      "id": "carousel-6",
+      "description": "A complete dental practice room.",
+      "imageUrl": "https://images.unsplash.com/photo-1629909613654-28e377c37b09?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxkZW50YWwlMjBvZmZpY2V8ZW58MHx8fHwxNzY1Mzk2MTMyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dental office"
+    },
+    {
+      "id": "carousel-7",
+      "description": "A hospital corridor with various equipment.",
+      "imageUrl": "https://images.unsplash.com/photo-1565262353342-6e919eab5b58?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxob3NwaXRhbCUyMGludGVyaW9yfGVufDB8fHx8MTc2NTMwMTQ0NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "hospital interior"
+    },
+    {
+      "id": "carousel-8",
+      "description": "A doctor smiling with a patient.",
+      "imageUrl": "https://images.unsplash.com/photo-1576091160550-2173dba999ef?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxwYXRpZW50JTIwY2FyZXxlbnwwfHx8fDE3NjUzOTYxMzJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "patient care"
+    },
+    {
+      "id": "product-1",
+      "description": "A modern dental chair.",
+      "imageUrl": "https://images.unsplash.com/photo-1722586663860-a0a372da5c57?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxkZW50YWwlMjBjaGFpcnxlbnwwfHx8fDE3NjUzNTQ3NzN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dental chair"
+    },
+    {
+      "id": "product-2",
+      "description": "An autoclave sterilizer.",
+      "imageUrl": "https://images.unsplash.com/photo-1504439468489-c8920d796a29?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bWVkaWNhbCUyMGVxdWlwbWVudHxlbnwwfHx8fDE3NjUzODQ3MTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "medical equipment"
+    },
+    {
+      "id": "product-3",
+      "description": "A set of dental instruments.",
+      "imageUrl": "https://images.unsplash.com/photo-1588776814610-a14d0dfc6f9e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxkZW50YWwlMjB0b29sc3xlbnwwfHx8fDE3NjUzOTU1NTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dental tools"
+    },
+    {
+      "id": "product-4",
+      "description": "A box of latex gloves.",
+      "imageUrl": "https://images.unsplash.com/photo-1627495396837-a756c3267f77?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxsYXRleCUyMGdsb3Zlc3xlbnwwfHx8fDE3NjUzOTU1NTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "latex gloves"
+    },
+    {
+      "id": "product-5",
+      "description": "A box of face masks.",
+      "imageUrl": "https://images.unsplash.com/photo-1614092962633-9d113995849c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxmYWNlJTIwbWFza3N8ZW58MHx8fHwxNzY1MzQ3Mjc5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "face masks"
+    },
+    {
+      "id": "product-6",
+      "description": "Dental floss.",
+      "imageUrl": "https://images.unsplash.com/photo-1608625100285-e95b9f843bce?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxkZW50YWwlMjBmbG9zc3xlbnwwfHx8fDE3NjUzOTU1NTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dental floss"
+    },
+    {
+      "id": "product-7",
+      "description": "A professional toothbrush.",
+      "imageUrl": "https://images.unsplash.com/photo-1634082980789-f93655ed39d2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHx0b290aGJydXNofGVufDB8fHx8MTc2NTM5Mjg5NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "toothbrush"
+    },
+    {
+      "id": "product-8",
+      "description": "A bottle of mouthwash.",
+      "imageUrl": "https://images.unsplash.com/photo-1622115914441-fe73c383673d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxtb3V0aHdhc2h8ZW58MHx8fHwxNzY1Mzk1NTU4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "mouthwash"
+    },
+    {
+      "id": "product-9",
+      "description": "LED curing light.",
+      "imageUrl": "https://images.unsplash.com/photo-1643216790495-ed36d21b05c0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxkZW50YWwlMjBlcXVpcG1lbnR8ZW58MHx8fHwxNzY1MzU0NzcyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dental equipment"
+    },
+    {
+      "id": "product-10",
+      "description": "Vital signs monitor.",
+      "imageUrl": "https://images.unsplash.com/photo-1630128295920-627fb9aff5a4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxtZWRpY2FsJTIwbW9uaXRvcnxlbnwwfHx8fDE3NjUzOTU1NTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "medical monitor"
+    },
+    {
+      "id": "product-11",
+      "description": "Disposable surgical gown.",
+      "imageUrl": "https://images.unsplash.com/photo-1590251854506-2c646dcbfb09?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxzdXJnaWNhbCUyMGdvd258ZW58MHx8fHwxNzY1Mzk1NTU4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "surgical gown"
+    },
+    {
+      "id": "product-12",
+      "description": "Antibacterial gel.",
+      "imageUrl": "https://images.unsplash.com/photo-1586992953119-9d5d3ebf1da0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxoYW5kJTIwc2FuaXRpemVyfGVufDB8fHx8MTc2NTMwMTA5N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "hand sanitizer"
+    }
+  ]
+}

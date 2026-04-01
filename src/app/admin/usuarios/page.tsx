@@ -1,0 +1,357 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useAuthStore } from "@/store/auth-store";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+    Users,
+    Search,
+    Edit,
+    Trash2,
+    Loader2,
+    UserPlus,
+    ShieldCheck,
+    Mail,
+    Smartphone
+} from "lucide-react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+
+interface User {
+    id: number;
+    email: string;
+    full_name: string;
+    role: string;
+    is_active: boolean;
+}
+
+export default function AdminUsersPage() {
+    const { token, user: currentUser } = useAuthStore();
+    const [users, setUsers] = useState<User[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [editingUser, setEditingUser] = useState<Partial<User> | null>(null);
+    const [newPassword, setNewPassword] = useState("");
+
+    // Paginación
+    const [page, setPage] = useState(0);
+    const [hasMore, setHasMore] = useState(true);
+    const LIMIT = 50;
+
+    // Search Debounce
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchTerm);
+            setPage(0); // Reset to first page on search
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
+    const fetchUsers = async (p = 0) => {
+        if (!token) return;
+        setLoading(true);
+        try {
+            const skip = p * LIMIT;
+            let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/users?skip=${skip}&limit=${LIMIT}`;
+            if (debouncedSearch) url += `&search=${encodeURIComponent(debouncedSearch)}`;
+
+            const res = await fetch(url, {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setUsers(data);
+                setHasMore(data.length === LIMIT);
+            }
+        } catch (err) {
+            toast.error("Error al cargar usuarios");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchUsers(page);
+    }, [token, page, debouncedSearch]);
+
+    const handleSave = async () => {
+        if (!editingUser?.email || !editingUser?.role) {
+            toast.error("Email y Rol son requeridos");
+            return;
+        }
+
+        try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/users/${editingUser.id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify(editingUser)
+            });
+
+            if (res.ok) {
+                if (newPassword) {
+                    const pwRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/users/${editingUser.id}/change-password`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ new_password: newPassword })
+                    });
+                    if (!pwRes.ok) {
+                        toast.error("Error al cambiar la contraseña");
+                    } else {
+                        toast.success("Contraseña actualizada");
+                    }
+                }
+                toast.success("Usuario actualizado");
+                setIsDialogOpen(false);
+                setNewPassword("");
+                fetchUsers(page);
+            } else {
+                toast.error("Error al guardar");
+            }
+        } catch (err) {
+            toast.error("Error de conexión");
+        }
+    };
+
+    const handleDelete = async (id: number, name: string) => {
+        if (id === currentUser?.id) {
+            toast.error("No puedes desactivarte a ti mismo");
+            return;
+        }
+
+        if (!confirm(`¿Estás seguro de desactivar a "${name}"?`)) return;
+
+        try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/users/${id}`, {
+                method: "DELETE",
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            if (res.ok) {
+                toast.success("Usuario desactivado");
+                fetchUsers(page);
+            }
+        } catch (err) {
+            toast.error("Error al desactivar");
+        }
+    };
+
+    const roles = ["admin", "empleado", "repartidor", "cliente"];
+    if (currentUser?.role === "webmaster") {
+        roles.unshift("webmaster");
+    }
+
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="p-3 bg-fuchsia-600 rounded-2xl shadow-lg shadow-fuchsia-100/50">
+                        <Users className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Gestión de Usuarios</h1>
+                        <p className="text-slate-500 text-sm">Administra roles y permisos</p>
+                    </div>
+                </div>
+            </div>
+
+            <Card className="border-none shadow-xl shadow-slate-200/50 overflow-hidden rounded-[2.5rem]">
+                <CardHeader className="bg-white border-b border-slate-50 p-6">
+                    <div className="relative max-w-md">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                        <Input
+                            className="pl-10 h-12 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-fuchsia-500 transition-all"
+                            placeholder="Buscar por nombre o correo..."
+                            value={searchTerm}
+                            onChange={e => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                    {loading ? (
+                        <div className="flex justify-center py-20">
+                            <Loader2 className="h-10 w-10 text-fuchsia-600 animate-spin" />
+                        </div>
+                    ) : (
+                        <Table>
+                            <TableHeader className="bg-slate-50/50">
+                                <TableRow>
+                                    <TableHead className="font-bold text-slate-700 px-6 h-14">Usuario</TableHead>
+                                    <TableHead className="font-bold text-slate-700 h-14">Rol</TableHead>
+                                    <TableHead className="font-bold text-slate-700 h-14">Estado</TableHead>
+                                    <TableHead className="font-bold text-slate-700 text-right px-6 h-14">Acciones</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {users.map((u) => (
+                                    <TableRow key={u.id} className="hover:bg-slate-50/50 transition-colors">
+                                        <TableCell className="px-6 py-5">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-11 h-11 rounded-2xl bg-fuchsia-50 flex items-center justify-center font-bold text-fuchsia-600 shadow-sm border border-fuchsia-100">
+                                                    {u.full_name?.charAt(0).toUpperCase()}
+                                                </div>
+                                                <div>
+                                                    <p className="font-bold text-slate-900 leading-tight">{u.full_name}</p>
+                                                    <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                                                        <Mail className="h-3 w-3" /> {u.email}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge className={`${u.role === 'webmaster' ? 'bg-red-600' :
+                                                u.role === 'admin' ? 'bg-blue-600' :
+                                                    u.role === 'empleado' ? 'bg-green-600' :
+                                                        u.role === 'repartidor' ? 'bg-orange-600' :
+                                                            'bg-slate-400'
+                                                } text-white px-3 py-1 rounded-lg border-none hover:opacity-90 transition-opacity`}>
+                                                {u.role}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell>
+                                            {u.is_active ? (
+                                                <div className="flex items-center gap-1.5 text-green-600 text-xs font-bold bg-green-50 px-3 py-1.5 rounded-lg w-fit">
+                                                    <ShieldCheck className="h-3.5 w-3.5" /> Activo
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-1.5 text-slate-400 text-xs font-bold bg-slate-50 px-3 py-1.5 rounded-lg w-fit">
+                                                    Desactivado
+                                                </div>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-right px-6 space-x-2">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => { setEditingUser(u); setIsDialogOpen(true); }}
+                                                className="h-10 w-10 p-0 hover:bg-fuchsia-50 text-fuchsia-600 rounded-xl transition-all"
+                                            >
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
+                                            {u.id !== currentUser?.id && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => handleDelete(u.id, u.full_name)}
+                                                    className="h-10 w-10 p-0 hover:bg-red-50 text-red-600 rounded-xl transition-all"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                                {users.length === 0 && !loading && (
+                                    <TableRow>
+                                        <TableCell colSpan={4} className="h-32 text-center text-slate-400 italic">
+                                            No se encontraron usuarios...
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    )}
+                </CardContent>
+                {/* Paginación */}
+                {!loading && (users.length > 0 || page > 0) && (
+                    <div className="p-6 bg-white border-t border-slate-50 flex items-center justify-between">
+                        <div className="text-sm text-slate-500">
+                            Página <span className="font-bold text-slate-900">{page + 1}</span>
+                        </div>
+                        <div className="flex gap-3">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={page === 0}
+                                onClick={() => setPage(p => p - 1)}
+                                className="rounded-2xl px-6 h-10 border-slate-200 hover:bg-slate-50 transition-colors font-semibold"
+                            >
+                                Anterior
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={!hasMore}
+                                onClick={() => setPage(p => p + 1)}
+                                className="rounded-2xl px-6 h-10 border-slate-200 hover:bg-slate-50 transition-colors font-semibold shadow-sm"
+                            >
+                                Siguiente
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </Card>
+
+            <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                setIsDialogOpen(open);
+                if (!open) setNewPassword("");
+            }}>
+                <DialogContent className="sm:max-w-[425px] rounded-[2.5rem] border-none shadow-2xl p-8 bg-white">
+                    <DialogHeader className="mb-4">
+                        <DialogTitle className="text-2xl font-bold text-slate-900">Editar Usuario</DialogTitle>
+                        <DialogDescription className="text-slate-500">Modifica los datos y rol del usuario.</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-6 py-2">
+                        <div className="space-y-2">
+                            <Label className="text-slate-700 font-bold ml-1">Nombre Completo</Label>
+                            <Input
+                                className="h-12 bg-slate-50 border-none rounded-2xl px-4 focus:ring-2 focus:ring-fuchsia-500"
+                                value={editingUser?.full_name}
+                                onChange={e => setEditingUser({ ...editingUser, full_name: e.target.value })}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-slate-700 font-bold ml-1">Email</Label>
+                            <Input
+                                className="h-12 bg-slate-50 border-none rounded-2xl px-4 focus:ring-2 focus:ring-fuchsia-500"
+                                value={editingUser?.email}
+                                onChange={e => setEditingUser({ ...editingUser, email: e.target.value })}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-slate-700 font-bold ml-1">Rol del Sistema</Label>
+                            <select
+                                className="w-full h-12 rounded-2xl border-none bg-slate-50 px-4 py-2 text-sm focus:ring-2 focus:ring-fuchsia-500 appearance-none cursor-pointer"
+                                value={editingUser?.role || "cliente"}
+                                onChange={e => setEditingUser({ ...editingUser, role: e.target.value })}
+                            >
+                                {roles.map(r => (
+                                    <option key={r} value={r}>{r.toUpperCase()}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="space-y-3 pt-6 border-t border-slate-100">
+                            <Label className="text-red-500 font-bold ml-1 flex items-center gap-2">
+                                Cambiar Contraseña <span className="text-[10px] bg-red-50 px-2 py-0.5 rounded uppercase tracking-wider">Opcional</span>
+                            </Label>
+                            <Input
+                                type="password"
+                                className="h-12 bg-red-50/30 border-none rounded-2xl px-4 focus:ring-2 focus:ring-red-400 placeholder:text-red-200"
+                                placeholder="Escribe para cambiarla..."
+                                value={newPassword}
+                                onChange={e => setNewPassword(e.target.value)}
+                            />
+                            <p className="text-[10px] text-slate-400 ml-1 leading-tight">Solo completa este campo si deseas reestablecer la contraseña del usuario.</p>
+                        </div>
+                    </div>
+                    <DialogFooter className="mt-8 flex gap-3">
+                        <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-2xl h-12 flex-1 font-bold text-slate-500">Cancelar</Button>
+                        <Button onClick={handleSave} className="bg-fuchsia-600 hover:bg-fuchsia-700 text-white rounded-2xl h-12 flex-1 font-bold shadow-lg shadow-fuchsia-200 transition-all active:scale-95">Guardar Cambios</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+}
