@@ -9,6 +9,7 @@ import { User, LogOut, LayoutDashboard, Search, Heart, UserCircle, Package, Bell
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CartSheet } from "@/components/checkout/CartSheet";
+import { resolveImageUrl } from "@/components/ui/image-uploader";
 
 export function Header() {
   const { user, token, logout, initialize } = useAuthStore();
@@ -122,7 +123,7 @@ export function Header() {
           {/* Logo */}
           <Link href="/" className="transition-opacity hover:opacity-90 flex items-center h-full">
             {logoUrl ? (
-              <img src={logoUrl} alt={`Logo ${siteName}`} className="max-h-12 w-auto object-contain" />
+              <img src={resolveImageUrl(logoUrl) || logoUrl} alt={`Logo ${siteName}`} className="max-h-12 w-auto object-contain" />
             ) : (
               <div className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
                 {siteName}<span className="text-slate-400 font-light text-1xl sm:text-2xl">.shop</span>

@@ -48,7 +48,7 @@ export function resolveImageUrl(imageUrl?: string | null): string | null {
     }
     
     // Si es una ruta relativa conocida (productos, carrusel, etc)
-    const knownPaths = ["products/", "carousel/", "logos/", "users/"];
+    const knownPaths = ["products/", "carousel/", "logos/", "users/", "home-features/", "media/"];
     if (knownPaths.some(p => imageUrl.startsWith(p))) {
         return `${API_BASE}/content/${imageUrl}`;
     }
