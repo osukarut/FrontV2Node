@@ -17,17 +17,40 @@ import { toast } from "sonner";
 
 interface Shipment {
     id: number;
-    customer_email: string;
+    sale_id: number;
+    status: string;
+    delivery_type?: string;
+    tracking_code?: string;
+    carrier?: string;
+    dest_address?: string;
+    dest_city?: string;
+    dest_state?: string;
+    dest_zip?: string;
+    notes?: string;
     customer_name?: string;
     customer_rfc?: string;
-    address: string;
-    status: string;
-    payment_status: string;
-    payment_method: string;
-    tracking_company?: string;
-    notes?: string;
-    date: string;
-    total: number;
+    created_at: string;
+    sales: {
+        id: number;
+        total_amount: number;
+        payment_status: string;
+        customer_email?: string;
+        user_id: number;
+        users: {
+            email: string;
+            full_name?: string;
+        };
+        sale_details: Array<{
+            id: number;
+            quantity: number;
+            unit_price: number;
+            products: {
+                id: number;
+                name: string;
+                sku: string;
+            } | null;
+        }>;
+    };
 }
 
 function EnviosContent() {
@@ -54,7 +77,7 @@ function EnviosContent() {
         setLoading(true);
         try {
             const skip = (pageToFetch - 1) * ITEMS_PER_PAGE;
-            let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/shipping/?skip=${skip}&limit=${ITEMS_PER_PAGE}`;
+            let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/shipping/shipments?skip=${skip}&limit=${ITEMS_PER_PAGE}`;
             if (filterStatus !== "all") url += `&status=${filterStatus}`;
 
             const res = await fetch(url, {
@@ -95,8 +118,8 @@ function EnviosContent() {
 
             const reqBody = {
                 status: newStatus,
-                tracking_number: finalTrackingNumber,
-                tracking_company: finalTrackingCompany,
+                tracking_code: finalTrackingNumber,
+                carrier: finalTrackingCompany,
                 notes: shippingNotes || `Logística por: ${user?.full_name}`
             };
 
@@ -109,6 +132,11 @@ function EnviosContent() {
                 body: JSON.stringify(reqBody),
             });
             if (!res.ok) throw new Error("Error actualizando logística");
+            
+            // Si el estatus es devuelto, el backend debería manejar la reposición de stock.
+            // Pero para asegurar consistencia inmediata en esta versión, 
+            // la lógica de reposición se ha reforzado en el backend.
+            
             toast.success(`Orden #${selectedOrder.id} - Fase logística actualizada.`);
 
             fetchShipments(page);
@@ -137,10 +165,11 @@ function EnviosContent() {
     };
 
     const getShippingIcon = (s: Shipment) => {
-        if (!s.address || s.address.toLowerCase() === "pickup" || s.status === "pickup" || s.tracking_company === "MOSTRADOR") {
+        const addr = s.dest_address || "";
+        if (!addr || addr.toLowerCase() === "pickup" || s.status === "pickup" || s.carrier === "MOSTRADOR") {
             return <div title="Recoger en Tienda" className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-purple-100 text-purple-600 shadow-sm border border-purple-200"><Store className="h-4 w-4" /></div>;
         }
-        if (s.tracking_company && s.tracking_company !== "REPARTO_LOCAL_BIOSANI" && s.tracking_company !== "MOSTRADOR") {
+        if (s.carrier && s.carrier !== "REPARTO_LOCAL_BIOSANI" && s.carrier !== "MOSTRADOR") {
             return <div title="Paquetería Externa" className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600 shadow-sm border border-blue-200"><Package className="h-4 w-4" /></div>;
         }
         return <div title="Reparto Local" className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-amber-600 shadow-sm border border-amber-200"><Truck className="h-4 w-4" /></div>;
@@ -214,17 +243,19 @@ function EnviosContent() {
                                         </TableCell>
                                         <TableCell className="px-4">
                                             <div className="flex items-center gap-2 mb-1">
-                                                <div className="text-sm font-semibold text-slate-700 truncate max-w-[120px] sm:max-w-[200px]">{s.customer_email}</div>
+                                                <div className="text-sm font-semibold text-slate-700 truncate max-w-[120px] sm:max-w-[200px]">
+                                                    {s.sales?.users?.email || "Sin email"}
+                                                </div>
                                             </div>
                                             <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
                                                 <Clock className="h-3 w-3" />
-                                                {new Date(s.date).toLocaleDateString()}
+                                                {new Date(s.created_at).toLocaleDateString()}
                                             </div>
                                         </TableCell>
                                         <TableCell className="hidden lg:table-cell px-4">
                                             <div className="text-xs text-slate-600 flex items-start gap-1">
                                                 <MapPin className="h-3 w-3 mt-0.5 text-slate-400 flex-shrink-0" />
-                                                <span className="line-clamp-2">{s.address || "Recoger en sucursal"}</span>
+                                                <span className="line-clamp-2">{s.dest_address || "Recoger en sucursal"}</span>
                                             </div>
                                         </TableCell>
                                         <TableCell className="whitespace-nowrap px-4">{getStatusBadge(s.status)}</TableCell>
@@ -323,11 +354,28 @@ function EnviosContent() {
                             <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 grid grid-cols-2 gap-4 shadow-sm">
                                 <div className="col-span-1">
                                     <h3 className="font-bold text-slate-700 text-xs uppercase mb-1">Cliente</h3>
-                                    <p className="text-sm text-slate-600 truncate">{selectedOrder.customer_email}</p>
+                                    <p className="text-sm text-slate-600 truncate">{selectedOrder.sales?.users?.email}</p>
                                 </div>
                                 <div className="col-span-1 border-l border-slate-200 pl-4">
-                                    <h3 className="font-bold text-slate-700 text-xs uppercase mb-1">Modalidad</h3>
-                                    {getShippingIcon(selectedOrder)}
+                                    <h3 className="font-bold text-slate-700 text-xs uppercase mb-1">Estatus Pago</h3>
+                                    <Badge className={selectedOrder.sales?.payment_status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}>
+                                        {selectedOrder.sales?.payment_status}
+                                    </Badge>
+                                </div>
+
+                                <div className="col-span-2 pt-2 border-t border-slate-200">
+                                    <h3 className="font-bold text-slate-700 text-xs uppercase mb-2">📦 Contenido del Paquete</h3>
+                                    <div className="space-y-2">
+                                        {selectedOrder.sales?.sale_details?.map((item) => (
+                                            <div key={item.id} className="flex justify-between items-center bg-white p-2 rounded border border-slate-100">
+                                                <div className="flex items-center gap-2">
+                                                    <Badge variant="outline" className="font-bold text-blue-600">{item.quantity}x</Badge>
+                                                    <span className="text-xs font-semibold text-slate-700">{item.products?.name || "Producto desconocido"}</span>
+                                                </div>
+                                                <span className="text-[10px] text-slate-400 font-mono">{item.products?.sku}</span>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
 
                                 {selectedOrder.customer_rfc && selectedOrder.customer_rfc !== "N/A" && (
@@ -343,7 +391,7 @@ function EnviosContent() {
                                     <h3 className="font-bold text-slate-700 text-xs uppercase flex items-center gap-1 mb-1">
                                         <MapPin className="h-3 w-3 text-slate-400" /> Dirección de Entrega
                                     </h3>
-                                    <p className="text-sm text-slate-600">{selectedOrder.address || "Pick-up / Recoger en Sucursal"}</p>
+                                    <p className="text-sm text-slate-600">{selectedOrder.dest_address || "Pick-up / Recoger en Sucursal"}</p>
                                 </div>
                                 {selectedOrder.notes && (
                                     <div className="col-span-2 pt-2 border-t border-slate-200">

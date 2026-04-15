@@ -116,15 +116,15 @@ export default function AdminProductsPage() {
 
             if (!pRes.ok) {
                 const errorData = await pRes.json().catch(() => ({}));
-                console.error("Error productos:", errorData);
+                console.warn("Advertencia productos:", errorData);
                 throw new Error("Failed to fetch products");
             }
             if (!cRes.ok) {
-                console.error("Error categorias:", cRes.status);
+                console.warn("Advertencia categorias:", cRes.status);
                 throw new Error("Failed to fetch categories");
             }
             if (!sRes.ok) {
-                console.error("Error resumen:", sRes.status);
+                console.warn("Advertencia resumen:", sRes.status);
                 // No lanzamos error para no bloquear todo si falla solo el resumen
             }
 

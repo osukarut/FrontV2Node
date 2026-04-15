@@ -49,9 +49,20 @@ export default function AdminDashboard() {
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/dashboard/stats`, {
             headers: { "Authorization": `Bearer ${token}` }
         })
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) {
+                    if (res.status === 401) throw new Error("Sesión caducada");
+                    throw new Error("Error interno");
+                }
+                return res.json();
+            })
             .then(data => setStats(data))
-            .catch(err => toast.error("Error al cargar estadísticas"))
+            .catch(err => {
+                toast.error("Error al cargar estadísticas: " + err.message);
+                if (err.message === "Sesión caducada") {
+                    setTimeout(() => router.push('/login'), 1500);
+                }
+            })
             .finally(() => setLoading(false));
     }, [token, user, router]);
 
@@ -225,11 +236,11 @@ export default function AdminDashboard() {
                         <CardContent className="p-8 pt-0 relative z-10 space-y-5">
                             <div>
                                 <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Costo Fijo (Inversión)</div>
-                                <div className="text-3xl font-black tracking-tighter">${stats.inventory_val_cost.toLocaleString('es-MX', {minimumFractionDigits: 2})}</div>
+                                <div className="text-3xl font-black tracking-tighter">${(stats.inventory_val_cost || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</div>
                             </div>
                             <div className="bg-white/5 p-4 rounded-2xl border border-white/5 space-y-1">
                                 <div className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Proyección de Venta Bruta</div>
-                                <div className="text-xl font-black tracking-tighter text-emerald-400">${stats.inventory_val_retail.toLocaleString('es-MX', {minimumFractionDigits: 2})}</div>
+                                <div className="text-xl font-black tracking-tighter text-emerald-400">${(stats.inventory_val_retail || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</div>
                                 <p className="text-xs text-slate-400 font-medium mt-1">Al vender el 100% de la mercancía basada en su precio de lista actual.</p>
                             </div>
                         </CardContent>
@@ -250,11 +261,11 @@ export default function AdminDashboard() {
                         <div className="space-y-6">
                             <div className="flex justify-between items-end border-b border-slate-50 pb-3">
                                 <span className="text-[11px] font-black text-emerald-600 uppercase tracking-widest">Utilidad Neta de Prod.</span>
-                                <span className="text-xl font-black text-slate-900 tracking-tighter">${stats.net_profit_products.toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
+                                <span className="text-xl font-black text-slate-900 tracking-tighter">${(stats.net_profit_products || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
                             </div>
                             <div className="flex justify-between items-end border-b border-slate-50 pb-3">
                                 <span className="text-[11px] font-black text-amber-600 uppercase tracking-widest">Ingresos Logística</span>
-                                <span className="text-xl font-black text-slate-900 tracking-tighter">${stats.total_shipping_revenue.toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
+                                <span className="text-xl font-black text-slate-900 tracking-tighter">${(stats.total_shipping_revenue || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
                             </div>
                             <div className="flex justify-between items-end pt-2">
                                 <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Stock Crítico (Agotado)</span>

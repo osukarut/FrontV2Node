@@ -16,16 +16,19 @@ import {
     Trash2,
     Loader2,
     FolderTree,
-    AlertTriangle
+    AlertTriangle,
+    ImageIcon
 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { ImageUploader } from "@/components/ui/image-uploader";
 
 interface Category {
     category_id: number;
     name: string;
     slug: string;
     description: string;
+    image_url?: string;
     parent_category_id?: number;
 }
 
@@ -54,7 +57,9 @@ export default function AdminCategoriesPage() {
     };
 
     const handleSave = async () => {
-        if (!editingCategory?.name || !editingCategory?.slug) {
+        if (!editingCategory) return;
+
+        if (!editingCategory.name || !editingCategory.slug) {
             toast.error("Nombre y Slug son requeridos");
             return;
         }
@@ -65,13 +70,19 @@ export default function AdminCategoriesPage() {
             : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/categories/`;
 
         try {
+            // Mapear el parent para coincidir con lo que el backend espera
+            const body = {
+                ...editingCategory,
+                parent_id: editingCategory.parent_category_id
+            };
+
             const res = await fetch(url, {
                 method,
                 headers: {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 },
-                body: JSON.stringify(editingCategory)
+                body: JSON.stringify(body)
             });
 
             if (res.ok) {
@@ -130,7 +141,7 @@ export default function AdminCategoriesPage() {
                     </div>
                 </div>
                 <Button
-                    onClick={() => { setEditingCategory({ name: "", slug: "", description: "" }); setIsDialogOpen(true); }}
+                    onClick={() => { setEditingCategory({ name: "", slug: "", description: "", image_url: "", parent_category_id: undefined }); setIsDialogOpen(true); }}
                     className="bg-indigo-600 hover:bg-indigo-700 h-11 px-6 rounded-xl shadow-lg shadow-indigo-100"
                 >
                     <Plus className="mr-2 h-5 w-5" />
@@ -169,14 +180,24 @@ export default function AdminCategoriesPage() {
                                 {filtered.map((c) => (
                                     <TableRow key={c.category_id} className="hover:bg-slate-50/50 transition-colors">
                                         <TableCell className="px-6">
-                                            <div className="flex items-center gap-2">
-                                                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">
-                                                    {c.name.charAt(0)}
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-12 h-12 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center border border-slate-200">
+                                                    {c.image_url ? (
+                                                        <img 
+                                                            src={c.image_url.startsWith('http') ? c.image_url : `${process.env.NEXT_PUBLIC_API_URL}${c.image_url}`} 
+                                                            alt={c.name}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <ImageIcon className="h-5 w-5 text-slate-300" />
+                                                    )}
                                                 </div>
-                                                <span className="font-semibold text-slate-800">{c.name}</span>
-                                                {["dental", "médico", "medico"].includes(c.name.toLowerCase()) && (
-                                                    <Badge className="bg-amber-100 text-amber-700 border-amber-200">Protegida</Badge>
-                                                )}
+                                                <div className="flex flex-col">
+                                                    <span className="font-bold text-slate-800">{c.name}</span>
+                                                    {["dental", "médico", "medico"].includes(c.name.toLowerCase()) && (
+                                                        <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Sistema</span>
+                                                    )}
+                                                </div>
                                             </div>
                                         </TableCell>
                                         <TableCell className="font-mono text-xs text-slate-500">{c.slug}</TableCell>
@@ -227,7 +248,7 @@ export default function AdminCategoriesPage() {
                             <Label>Nombre</Label>
                             <Input
                                 value={editingCategory?.name}
-                                onChange={e => setEditingCategory({ ...editingCategory, name: e.target.value })}
+                                onChange={e => setEditingCategory(prev => prev ? { ...prev, name: e.target.value } : { name: e.target.value })}
                                 disabled={["dental", "médico", "medico"].includes(editingCategory?.name?.toLowerCase() || "")}
                             />
                         </div>
@@ -235,7 +256,7 @@ export default function AdminCategoriesPage() {
                             <Label>Slug</Label>
                             <Input
                                 value={editingCategory?.slug}
-                                onChange={e => setEditingCategory({ ...editingCategory, slug: e.target.value.toLowerCase().replace(/ /g, '-') })}
+                                onChange={e => setEditingCategory(prev => prev ? { ...prev, slug: e.target.value.toLowerCase().replace(/ /g, '-') } : { slug: e.target.value.toLowerCase().replace(/ /g, '-') })}
                                 disabled={["dental", "medico"].includes(editingCategory?.slug || "")}
                             />
                         </div>
@@ -244,13 +265,22 @@ export default function AdminCategoriesPage() {
                             <select
                                 className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                                 value={editingCategory?.parent_category_id || ""}
-                                onChange={e => setEditingCategory({ ...editingCategory, parent_category_id: e.target.value ? parseInt(e.target.value) : undefined })}
+                                onChange={e => setEditingCategory(prev => prev ? { ...prev, parent_category_id: e.target.value ? parseInt(e.target.value) : undefined } : { parent_category_id: e.target.value ? parseInt(e.target.value) : undefined })}
                             >
                                 <option value="">Ninguna (Principal)</option>
                                 {categories.filter(c => c.category_id !== editingCategory?.category_id).map(c => (
                                     <option key={c.category_id} value={c.category_id}>{c.name}</option>
                                 ))}
                             </select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Imagen de Categoría</Label>
+                            <ImageUploader
+                                currentImageUrl={editingCategory?.image_url || ""}
+                                onImageChange={(url) => setEditingCategory(prev => prev ? { ...prev, image_url: url } : { image_url: url })}
+                                category="products"
+                                label="Imagen de Categoría"
+                            />
                         </div>
                     </div>
                     <DialogFooter>
