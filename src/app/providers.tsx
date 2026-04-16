@@ -20,10 +20,23 @@ export default function Providers({ children }: { children: React.ReactNode }) {
             {children}
             <Toaster 
                 position="bottom-left" 
-                duration={5000} 
+                duration={3000} 
                 theme="light"
+                richColors
+                closeButton
+                style={{ zIndex: 99999 }}
                 toastOptions={{
-                    className: 'bg-white opacity-100 text-slate-900 border border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.2)] font-bold rounded-2xl p-4',
+                    style: {
+                        opacity: 1,
+                        background: 'white',
+                        border: '2px solid #e2e8f0',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+                        fontSize: '16px',
+                        fontWeight: 'bold',
+                        padding: '20px',
+                        borderRadius: '16px',
+                    },
+                    className: 'my-toast-class',
                 }}
             />
         </CartProvider>

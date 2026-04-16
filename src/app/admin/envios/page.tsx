@@ -120,7 +120,8 @@ function EnviosContent() {
                 status: newStatus,
                 tracking_code: finalTrackingNumber,
                 carrier: finalTrackingCompany,
-                notes: shippingNotes || `Logística por: ${user?.full_name}`
+                notes: shippingNotes || `Logística por: ${user?.full_name}`,
+                sale_id: selectedOrder.sale_id
             };
 
             const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/shipping/${selectedOrder.id}/status`, {
@@ -225,7 +226,7 @@ function EnviosContent() {
                                     <TableHead className="w-[80px]">Orden</TableHead>
                                     <TableHead className="w-[70px] text-center">Tipo</TableHead>
                                     <TableHead>Cliente / Fecha</TableHead>
-                                    <TableHead className="hidden lg:table-cell">Dirección de Entrega</TableHead>
+                                    <TableHead className="hidden lg:table-cell">Contenido (Paquete)</TableHead>
                                     <TableHead>Estado</TableHead>
                                     <TableHead className="text-right px-6">Acciones</TableHead>
                                 </TableRow>
@@ -237,13 +238,13 @@ function EnviosContent() {
                                     <TableRow><TableCell colSpan={6} className="text-center py-20 text-slate-400">No hay envíos pendientes.</TableCell></TableRow>
                                 ) : shipments.map((s) => (
                                     <TableRow key={s.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <TableCell className="font-mono text-xs font-bold whitespace-nowrap px-4">#{s.id}</TableCell>
+                                        <TableCell className="font-mono text-xs font-bold whitespace-nowrap px-4">#{s.sale_id}</TableCell>
                                         <TableCell className="px-2 text-center align-middle">
                                             {getShippingIcon(s)}
                                         </TableCell>
                                         <TableCell className="px-4">
                                             <div className="flex items-center gap-2 mb-1">
-                                                <div className="text-sm font-semibold text-slate-700 truncate max-w-[120px] sm:max-w-[200px]">
+                                                <div className="text-sm font-semibold text-slate-700 truncate max-w-[120px] sm:max-w-[150px]">
                                                     {s.sales?.users?.email || "Sin email"}
                                                 </div>
                                             </div>
@@ -253,9 +254,13 @@ function EnviosContent() {
                                             </div>
                                         </TableCell>
                                         <TableCell className="hidden lg:table-cell px-4">
-                                            <div className="text-xs text-slate-600 flex items-start gap-1">
-                                                <MapPin className="h-3 w-3 mt-0.5 text-slate-400 flex-shrink-0" />
-                                                <span className="line-clamp-2">{s.dest_address || "Recoger en sucursal"}</span>
+                                            <div className="space-y-1">
+                                                {s.sales?.sale_details?.map((item, idx) => (
+                                                    <div key={idx} className="text-[11px] text-slate-600 flex items-center gap-2">
+                                                        <Badge variant="outline" className="h-4 px-1 text-[9px] bg-blue-50 text-blue-700 border-blue-100">{item.quantity}x</Badge>
+                                                        <span className="truncate max-w-[180px]">{item.products?.name}</span>
+                                                    </div>
+                                                ))}
                                             </div>
                                         </TableCell>
                                         <TableCell className="whitespace-nowrap px-4">{getStatusBadge(s.status)}</TableCell>

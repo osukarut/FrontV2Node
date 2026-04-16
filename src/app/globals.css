@@ -85,3 +85,42 @@ body {
   --color-accent: hsl(var(--accent));
   --color-secondary: hsl(var(--secondary));
 }
+
+/* 🛡️ BIOSÄNI PREMIUM SOLID ALERTS (SONNER) */
+[data-sonner-toast] {
+  opacity: 1 !important;
+  background-color: white !important;
+  border-radius: 1.2rem !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4) !important;
+  border: 2px solid #e2e8f0 !important;
+  padding: 1.25rem !important;
+}
+
+[data-sonner-toast][data-type='success'] {
+  background-color: #10b981 !important; /* Verde Sólido */
+  color: white !important;
+  border: none !important;
+}
+
+[data-sonner-toast][data-type='error'] {
+  background-color: #ef4444 !important; /* Rojo Sólido */
+  color: white !important;
+  border: none !important;
+}
+
+[data-sonner-toast][data-type='info'] {
+  background-color: #3b82f6 !important; /* Azul Sólido */
+  color: white !important;
+  border: none !important;
+}
+
+[data-sonner-toast] [data-close-button] {
+  background: rgba(0, 0, 0, 0.2) !important;
+  border: none !important;
+  color: white !important;
+  opacity: 1 !important;
+}
+
+[data-sonner-toast] [data-icon] {
+  color: white !important;
+}
