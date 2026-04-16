@@ -70,8 +70,13 @@ export function ProductCard({ product, onQuickView, isList = false }: ProductCar
                   <Eye className="h-5 w-5" />
                 </Button>
               )}
-              <Button onClick={handleAddToCart} className="h-10 px-6 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition-all">
-                <PlusCircle className="mr-2 h-4 w-4" /> Agregar
+              <Button 
+                onClick={handleAddToCart} 
+                disabled={product.stock <= 0}
+                className={`h-10 px-6 rounded-xl font-bold transition-all ${product.stock <= 0 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+              >
+                <PlusCircle className="mr-2 h-4 w-4" /> 
+                {product.stock <= 0 ? 'Agotado' : 'Agregar'}
               </Button>
             </div>
           </div>
@@ -173,15 +178,16 @@ export function ProductCard({ product, onQuickView, isList = false }: ProductCar
 
       {/* Botón agregar */}
       <div className="px-3 pb-3">
-        <Button
-          size="sm"
-          variant="outline"
-          className="w-full h-8 text-xs rounded-lg border-slate-200 hover:bg-primary hover:text-white hover:border-primary transition-all font-medium"
-          onClick={handleAddToCart}
-        >
-          <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
-          Agregar
-        </Button>
+          <Button
+            size="sm"
+            variant={product.stock <= 0 ? "ghost" : "outline"}
+            disabled={product.stock <= 0}
+            className={`w-full h-8 text-xs rounded-lg border-slate-200 transition-all font-medium ${product.stock <= 0 ? 'bg-slate-50 text-slate-400 grayscale' : 'hover:bg-primary hover:text-white hover:border-primary'}`}
+            onClick={handleAddToCart}
+          >
+            <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
+            {product.stock <= 0 ? 'Agotado' : 'Agregar'}
+          </Button>
       </div>
     </div>
   );

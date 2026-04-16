@@ -37,14 +37,16 @@ export function RelatedSidebar({ categoryId, currentProductId }: { categoryId?: 
                 const res = await fetch(url);
                 if (res.ok) {
                     const data = await res.json();
-                    let filtered = data.filter((p: any) => p.id.toString() !== currentProductId);
+                    const productsList = data.products || (Array.isArray(data) ? data : []);
+                    let filtered = productsList.filter((p: any) => p.id.toString() !== currentProductId);
 
                     // Si no hay suficientes en la misma categoría, traemos generales
                     if (filtered.length < 2) {
                         setIsSameCategory(false);
                         const resFall = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/inventory/?limit=10`);
                         const dataFall = await resFall.json();
-                        filtered = [...filtered, ...dataFall.filter((p: any) => p.id.toString() !== currentProductId)];
+                        const productsFallList = dataFall.products || (Array.isArray(dataFall) ? dataFall : []);
+                        filtered = [...filtered, ...productsFallList.filter((p: any) => p.id.toString() !== currentProductId)];
                     } else {
                         setIsSameCategory(true);
                     }

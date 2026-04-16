@@ -132,10 +132,11 @@ export default function AdminProductsPage() {
             const cats = await cRes.json();
             const summ = sRes.ok ? await sRes.json() : { active: 0, inactive: 0, total: 0 };
 
-            setProducts(data);
+            const productsList = data.products || [];
+            setProducts(productsList);
             setCategories(cats);
             setSummary(summ);
-            setHasMore(data.length === LIMIT);
+            setHasMore(productsList.length === LIMIT);
         } catch (error) {
             console.error("Fetch error:", error);
             toast.error("Error al cargar datos");

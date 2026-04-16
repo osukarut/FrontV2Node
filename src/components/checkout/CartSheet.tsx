@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
+import { SmartProductImage } from "@/components/ui/image-uploader";
 
 export function CartSheet() {
     const { items, cartTotal, updateQuantity, removeFromCart, itemCount } = useCart();
@@ -38,17 +39,11 @@ export function CartSheet() {
                                 {items.map((item) => (
                                     <div key={item.id} className="flex gap-4">
                                         <div className="h-20 w-20 bg-slate-100 rounded-xl overflow-hidden flex-shrink-0">
-                                            {item.image_url ? (
-                                                <img
-                                                    src={item.image_url.startsWith('http') ? item.image_url : `${process.env.NEXT_PUBLIC_API_URL}${item.image_url}`}
-                                                    alt={item.name}
-                                                    className="h-full w-full object-cover"
-                                                />
-                                            ) : (
-                                                <div className="h-full w-full flex items-center justify-center text-slate-300">
-                                                    <Box className="h-8 w-8" />
-                                                </div>
-                                            )}
+                                            <SmartProductImage
+                                                imageUrl={item.image_url}
+                                                alt={item.name}
+                                                className="h-full w-full object-cover"
+                                            />
                                         </div>
                                         <div className="flex-1 space-y-1">
                                             <h4 className="font-bold text-sm text-slate-900 line-clamp-2">{item.name}</h4>

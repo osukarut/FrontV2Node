@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { ProductGrid, type Product } from "@/components/products/product-grid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,12 +31,15 @@ export default function ShopPageContent({
     const [loading, setLoading] = useState(false);
 
     // ─── Filtros ─────────────────────────────────────────────
+    const searchParams = useSearchParams();
+    const initialQuery = searchParams.get('q') || "";
+
     const [selectedCategory, setSelectedCategory] = useState("all");
     const [priceRange, setPriceRange] = useState<[number, number]>([0, 100000]);
     const [maxAvailablePrice, setMaxAvailablePrice] = useState(100000);
     const [sortParam, setSortParam] = useState("best_selling");
-    const [searchTerm, setSearchTerm] = useState("");
-    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [searchTerm, setSearchTerm] = useState(initialQuery);
+    const [debouncedSearch, setDebouncedSearch] = useState(initialQuery);
 
     // ─── Paginación ──────────────────────────────────────────
     const [page, setPage] = useState(1);
@@ -63,8 +67,12 @@ export default function ShopPageContent({
 
             const res = await fetch(url);
             const data = await res.json();
+            
+            // La API ahora devuelve { products: [], total: number }
+            const rawProducts = Array.isArray(data) ? data : (data.products || []);
+            const total = typeof data.total === 'number' ? data.total : rawProducts.length;
 
-            const formatted: Product[] = data.map((p: any) => ({
+            const formatted: Product[] = rawProducts.map((p: any) => ({
                 id: p.id.toString(),
                 name: p.name,
                 price: p.price,
@@ -80,15 +88,7 @@ export default function ShopPageContent({
             }));
 
             setProducts(formatted);
-            // Si el backend no devuelve el total real en un header todavía, 
-            // podemos estimarlo o simplemente manejar 'página siguiente' basado en la longitud.
-            // Por ahora, asumimos que si vienen ITEMS_PER_PAGE hay más.
-            // Para un cálculo real exacto de páginas, el backend debería proveer el total.
-            if (formatted.length === ITEMS_PER_PAGE) {
-                setTotalProducts(page * ITEMS_PER_PAGE + 1); // Simulado para que aparezca "Siguiente"
-            } else {
-                setTotalProducts((page - 1) * ITEMS_PER_PAGE + formatted.length);
-            }
+            setTotalProducts(total);
 
         } catch (err) {
             console.error(err);
@@ -101,12 +101,23 @@ export default function ShopPageContent({
         fetchFilteredProducts();
     }, [fetchFilteredProducts]);
 
-    // Initial category fetch
+    // Initial category and max price fetch
     useEffect(() => {
+        // Fetch categories
         fetch(`${API}/categories/`)
             .then(res => res.json())
             .then(setCategories)
             .catch(console.error);
+
+        // Fetch max price
+        fetch(`${API}/inventory/max-price`)
+            .then(res => res.json())
+            .then(data => {
+                const max = Math.ceil(data.max_price);
+                setMaxAvailablePrice(max);
+                setPriceRange([0, max]);
+            })
+            .catch(err => console.error("Error fetching max price:", err));
     }, []);
 
     // ─── Debounce search ─────────────────────────────────────
@@ -114,6 +125,14 @@ export default function ShopPageContent({
         const t = setTimeout(() => setDebouncedSearch(searchTerm), 250);
         return () => clearTimeout(t);
     }, [searchTerm]);
+
+    // Update search when URL changes
+    useEffect(() => {
+        const q = searchParams.get('q');
+        if (q !== null && q !== searchTerm) {
+            setSearchTerm(q);
+        }
+    }, [searchParams]);
 
     // Reset page when filters change
     useEffect(() => { setPage(1); }, [selectedCategory, priceRange, sortParam, debouncedSearch]);
@@ -254,8 +273,8 @@ export default function ShopPageContent({
                         </Select>
 
                         {/* Contador */}
-                        <span className="text-xs text-slate-400 hidden xl:block whitespace-nowrap">
-                            {filtered.length} producto{filtered.length !== 1 && "s"}
+                        <span className="text-xs text-slate-400 hidden xl:block whitespace-nowrap font-medium">
+                            {totalProducts} producto{totalProducts !== 1 && "s"} encontrados
                         </span>
 
                         {/* Botón Filtros Mobile */}
@@ -352,8 +371,8 @@ export default function ShopPageContent({
                                             variant="outline"
                                             size="sm"
                                             disabled={page <= 1}
-                                            onClick={() => setPage(p => p - 1)}
-                                            className="h-11 w-11 p-0 rounded-xl"
+                                            onClick={() => { setPage(p => p - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                                            className={`h-11 w-11 p-0 rounded-xl transition-all ${page <= 1 ? "opacity-30 cursor-not-allowed" : "hover:bg-primary hover:text-white"}`}
                                         >
                                             <ChevronLeft className="h-5 w-5" />
                                         </Button>
@@ -378,8 +397,8 @@ export default function ShopPageContent({
                                             variant="outline"
                                             size="sm"
                                             disabled={page >= totalPages}
-                                            onClick={() => setPage(p => p + 1)}
-                                            className="h-11 w-11 p-0 rounded-xl"
+                                            onClick={() => { setPage(p => p + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                                            className={`h-11 w-11 p-0 rounded-xl transition-all ${page >= totalPages ? "opacity-30 cursor-not-allowed" : "hover:bg-primary hover:text-white"}`}
                                         >
                                             <ChevronRight className="h-5 w-5" />
                                         </Button>

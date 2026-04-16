@@ -147,6 +147,14 @@ export function ProductDetailClassic({ product, savings, hasOffer, RelatedSideba
                                             <p className="text-slate-600 leading-relaxed text-base font-medium">
                                                 {product.description || "Insumo médico con certificación de calidad internacional."}
                                             </p>
+                                            {product.stock <= 0 && (
+                                                <div className="mt-8 p-6 bg-red-50 border-l-4 border-red-500 rounded-r-2xl">
+                                                    <p className="text-red-700 font-bold italic flex items-center gap-2">
+                                                        <Sparkles className="h-5 w-5 animate-bounce" />
+                                                        ¡Vuelve pronto o mantente al pendiente! Estamos trabajando para surtir más unidades de este producto próximamente.
+                                                    </p>
+                                                </div>
+                                            )}
                                         </div>
                                     </TabsContent>
 

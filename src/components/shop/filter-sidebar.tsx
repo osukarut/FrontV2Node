@@ -38,11 +38,11 @@ export function FilterSidebar({
     }, [priceRange]);
 
     const handleSliderChange = (val: number[]) => {
-        setLocalPrice([val[0], val[1]]);
+        setLocalPrice([Math.round(val[0]), Math.round(val[1])]);
     };
 
     const handleSliderCommit = (val: number[]) => {
-        onPriceChange([val[0], val[1]]);
+        onPriceChange([Math.round(val[0]), Math.round(val[1])]);
     };
 
     const selectedCategoryName = useMemo(() => {
@@ -81,7 +81,7 @@ export function FilterSidebar({
                     {(priceRange[0] > 0 || priceRange[1] < maxAvailablePrice) && (
                         <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 border-emerald-100 flex items-center gap-1 py-1 px-2.5 rounded-lg text-[10px] font-bold">
                             <Tag className="h-3 w-3" />
-                            ${priceRange[0]} - ${priceRange[1]}
+                            ${Math.round(priceRange[0])} - ${Math.round(priceRange[1])}
                         </Badge>
                     )}
                 </div>
@@ -116,7 +116,7 @@ export function FilterSidebar({
                             <Slider
                                 min={0}
                                 max={maxAvailablePrice}
-                                step={10}
+                                step={1}
                                 value={[localPrice[0], localPrice[1]]}
                                 onValueChange={handleSliderChange}
                                 onValueCommit={handleSliderCommit}

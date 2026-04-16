@@ -9,10 +9,13 @@ async function getInitialData() {
             fetch(`${API}/categories/`, { next: { revalidate: 60 } })
         ]);
 
-        const prods = prodsRes.ok ? await prodsRes.json() : [];
+        const prodsRaw = prodsRes.ok ? await prodsRes.json() : { products: [], total: 0 };
         const cats = catsRes.ok ? await catsRes.json() : [];
 
-        const formattedProds: Product[] = prods.map((p: any) => ({
+        // Manejar tanto el formato nuevo {products:[], total:n} como el viejo []
+        const productsList = Array.isArray(prodsRaw) ? prodsRaw : (prodsRaw.products || []);
+
+        const formattedProds: Product[] = productsList.map((p: any) => ({
             id: p.id.toString(),
             name: p.name,
             price: p.price,

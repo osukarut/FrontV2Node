@@ -237,7 +237,7 @@ function EnviosContent() {
                                 ) : shipments.length === 0 ? (
                                     <TableRow><TableCell colSpan={6} className="text-center py-20 text-slate-400">No hay envíos pendientes.</TableCell></TableRow>
                                 ) : shipments.map((s) => (
-                                    <TableRow key={s.id} className="hover:bg-slate-50/50 transition-colors">
+                                    <TableRow key={s.sale_id} className="hover:bg-slate-50/50 transition-colors">
                                         <TableCell className="font-mono text-xs font-bold whitespace-nowrap px-4">#{s.sale_id}</TableCell>
                                         <TableCell className="px-2 text-center align-middle">
                                             {getShippingIcon(s)}
@@ -344,7 +344,7 @@ function EnviosContent() {
                                         <div className={`w-8 h-8 rounded-full flex items-center justify-center border-2 shadow-sm transition-colors ${["shipped", "pickup", "delivered"].includes(selectedOrder.status) ? "border-green-500 bg-green-50 text-green-600" : "border-slate-200 bg-slate-50 text-slate-400"}`}>
                                             <Truck className="w-4 h-4" />
                                         </div>
-                                        <span className={`text-[10px] font-bold mt-2 text-center leading-tight ${["shipped", "pickup", "delivered"].includes(selectedOrder.status) ? "text-slate-700" : "text-slate-400"}`}>{!selectedOrder.address ? 'Listo en' : 'Ruta /'}<br/>{!selectedOrder.address ? 'Mostrador' : 'Despachado'}</span>
+                                        <span className={`text-[10px] font-bold mt-2 text-center leading-tight ${["shipped", "pickup", "delivered"].includes(selectedOrder.status) ? "text-slate-700" : "text-slate-400"}`}>{!selectedOrder.dest_address ? 'Listo en' : 'Ruta /'}<br/>{!selectedOrder.dest_address ? 'Mostrador' : 'Despachado'}</span>
                                     </div>
                                     {/* Fase 4 */}
                                     <div className="flex flex-col items-center bg-white px-2 cursor-default w-1/4">
@@ -408,6 +408,27 @@ function EnviosContent() {
                                         </div>
                                     </div>
                                 )}
+                                
+                                <div className="col-span-2 pt-2 border-t border-slate-200">
+                                    <Label className="text-xs font-bold text-slate-700 uppercase">Añadir/Editar Nota de Seguimiento</Label>
+                                    <div className="flex gap-2 mt-2">
+                                        <Textarea 
+                                            placeholder="Escribe una actualización logística..." 
+                                            value={shippingNotes} 
+                                            onChange={e => setShippingNotes(e.target.value)} 
+                                            className="min-h-[60px] text-xs" 
+                                        />
+                                        <Button 
+                                            size="sm" 
+                                            variant="secondary" 
+                                            className="h-auto bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold"
+                                            onClick={() => handleStatusUpdate(selectedOrder.status.toLowerCase())}
+                                            disabled={isSubmitting || !shippingNotes}
+                                        >
+                                            Guardar
+                                        </Button>
+                                    </div>
+                                </div>
                             </div>
 
                             {selectedOrder.status === "pending" && (
@@ -429,7 +450,7 @@ function EnviosContent() {
                                 <div className="space-y-5 animate-in slide-in-from-bottom-4 duration-500">
                                     <h4 className="text-sm font-bold text-slate-800 border-b pb-2">3. Método de Despacho</h4>
                                     
-                                    {!selectedOrder.address || selectedOrder.address.toLowerCase() === "pickup" ? (
+                                    {!selectedOrder.dest_address || selectedOrder.dest_address.toLowerCase() === "pickup" ? (
                                          <div className="bg-purple-50 p-4 border border-purple-200 rounded-lg">
                                             <p className="text-sm text-purple-800 font-bold mb-1">🏪 Pedido para recoger en tienda</p>
                                             <p className="text-xs text-purple-600 mb-3">Notificaremos al cliente que su pedido ya está empacado y lo está esperando en mostrador.</p>

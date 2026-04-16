@@ -20,28 +20,46 @@ export function AddToCartButton({ product }: { product: any }) {
         });
     };
 
-    return (
-        <div className="flex items-center gap-4">
-            <div className="flex items-center border border-slate-200 rounded-md bg-slate-50">
-                <Button variant="ghost" size="icon" onClick={handleDecrease} disabled={quantity <= 1} className="h-10 w-10 text-slate-500 hover:text-primary">
-                    <Minus className="h-4 w-4" />
-                </Button>
-                <div className="w-12 text-center font-semibold text-slate-700">
-                    {quantity}
+        <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-4">
+                <div className={`flex items-center border rounded-md ${product.stock <= 0 ? 'bg-slate-100 border-slate-100 opacity-50' : 'border-slate-200 bg-slate-50'}`}>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={handleDecrease} 
+                        disabled={quantity <= 1 || product.stock <= 0} 
+                        className="h-10 w-10 text-slate-500 hover:text-primary"
+                    >
+                        <Minus className="h-4 w-4" />
+                    </Button>
+                    <div className="w-12 text-center font-semibold text-slate-700">
+                        {product.stock <= 0 ? 0 : quantity}
+                    </div>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={handleIncrease} 
+                        disabled={quantity >= product.stock || product.stock <= 0} 
+                        className="h-10 w-10 text-slate-500 hover:text-primary"
+                    >
+                        <Plus className="h-4 w-4" />
+                    </Button>
                 </div>
-                <Button variant="ghost" size="icon" onClick={handleIncrease} disabled={quantity >= product.stock} className="h-10 w-10 text-slate-500 hover:text-primary">
-                    <Plus className="h-4 w-4" />
+
+                <Button
+                    size="lg"
+                    onClick={handleAddToCart}
+                    disabled={product.stock <= 0}
+                    className={`shadow-lg flex-1 md:flex-none tracking-wide font-bold ${product.stock <= 0 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-primary hover:bg-primary/90 text-white'}`}
+                >
+                    <ShoppingCart className="mr-2 h-5 w-5" />
+                    {product.stock <= 0 ? 'Fuera de Stock' : 'Agregar al Carrito'}
                 </Button>
             </div>
-
-            <Button
-                size="lg"
-                onClick={handleAddToCart}
-                className="bg-primary hover:bg-primary/90 text-white shadow-lg flex-1 md:flex-none tracking-wide"
-            >
-                <ShoppingCart className="mr-2 h-5 w-5" />
-                Agregar al Carrito
-            </Button>
+            {product.stock <= 0 && (
+                <p className="text-xs font-bold text-red-500 italic mt-1 animate-pulse">
+                    ⚠️ Temporalmente sin existencias.
+                </p>
+            )}
         </div>
-    );
 }

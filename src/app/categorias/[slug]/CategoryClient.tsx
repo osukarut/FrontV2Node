@@ -27,8 +27,9 @@ export default function CategoryClient() {
                 // Fetch Products
                 const resProd = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/inventory/?category_id=${catData.category_id}&limit=100`);
                 if (resProd.ok) {
-                    const rawProducts = await resProd.json();
-                    setProducts(rawProducts.map((p: any) => ({
+                    const data = await resProd.json();
+                    const productsList = data.products || (Array.isArray(data) ? data : []);
+                    setProducts(productsList.map((p: any) => ({
                         id: p.id.toString(),
                         name: p.name,
                         price: p.price,

@@ -17,5 +17,9 @@ export function ShopDynamic({ initialProducts, initialCategories }: { initialPro
         }
     }, [theme]);
 
-    return <ShopPageContent layout={layout} initialProducts={initialProducts} initialCategories={initialCategories} />;
+    return (
+        <React.Suspense fallback={<div className="container mx-auto p-10 text-center">Cargando tienda...</div>}>
+            <ShopPageContent layout={layout} initialProducts={initialProducts} initialCategories={initialCategories} />
+        </React.Suspense>
+    );
 }

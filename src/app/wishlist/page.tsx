@@ -30,7 +30,8 @@ export default function WishlistPage() {
                 // Aquí pediremos todos y filtraremos (o podríamos pedir 1 por 1 si son pocos)
                 const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/inventory/?limit=1000`);
                 if (res.ok) {
-                    const allProducts: any[] = await res.json();
+                    const data = await res.json();
+                    const allProducts: any[] = data.products || (Array.isArray(data) ? data : []);
                     const wishlistIds = new Set(items.map(i => i.productId));
 
                     const filtered = allProducts

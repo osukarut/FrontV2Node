@@ -8,8 +8,9 @@ async function getOfferProducts(): Promise<Product[]> {
         });
         if (!res.ok) return [];
         const data = await res.json();
+        const productsList = data.products || (Array.isArray(data) ? data : []);
 
-        return data.map((p: any) => ({
+        return productsList.map((p: any) => ({
             id: p.id.toString(),
             name: p.name,
             price: p.price,

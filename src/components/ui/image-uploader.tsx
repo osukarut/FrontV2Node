@@ -19,12 +19,13 @@ export function ProductImagePlaceholder({ className = "h-full w-full" }: { class
             xmlns="http://www.w3.org/2000/svg"
             aria-label="Sin imagen"
         >
-            <rect width="200" height="200" fill="#F1F5F9" />
+            <rect width="200" height="200" fill="#F8FAFC" />
+            <rect x="0" y="0" width="200" height="200" stroke="#E2E8F0" strokeWidth="2" fill="none" />
             {/* Caja exterior */}
-            <rect x="40" y="50" width="120" height="100" rx="10" stroke="#CBD5E1" strokeWidth="4" fill="#F8FAFC" />
+            <rect x="40" y="50" width="120" height="100" rx="10" stroke="#CBD5E1" strokeWidth="4" fill="#F1F5F9" />
             {/* Cruz médica estilizada */}
-            <rect x="90" y="68" width="20" height="64" rx="5" fill="#CBD5E1" />
-            <rect x="68" y="90" width="64" height="20" rx="5" fill="#CBD5E1" />
+            <rect x="90" y="68" width="20" height="64" rx="5" fill="#94A3B8" />
+            <rect x="68" y="90" width="64" height="20" rx="5" fill="#94A3B8" />
             {/* Texto */}
             <text x="100" y="175" fontFamily="system-ui, sans-serif" fontSize="11" fill="#94A3B8" textAnchor="middle">
                 Sin imagen
@@ -37,28 +38,33 @@ export function ProductImagePlaceholder({ className = "h-full w-full" }: { class
 const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}`;
 
 export function resolveImageUrl(imageUrl?: string | null): string | null {
-    if (!imageUrl) return null;
+    if (!imageUrl || imageUrl === "null" || imageUrl === "undefined") return null;
     
+    // Limpiar espacios y normalizar base URL (quitar slash final si existe)
+    let base = API_BASE.trim();
+    if (base.endsWith("/")) base = base.slice(0, -1);
+
     // Si ya empieza con http o https, es externa
     if (imageUrl.startsWith("http")) return imageUrl;
     
-    // Si empieza con /content, prepend la base del API
+    // Si empieza con /content, prepend la base sin slash extra
     if (imageUrl.startsWith("/content/")) {
-        return `${API_BASE}${imageUrl}`;
+        return `${base}${imageUrl}`;
     }
     
     // Si es una ruta relativa conocida (productos, carrusel, etc)
     const knownPaths = ["products/", "carousel/", "logos/", "users/", "home-features/", "media/"];
     if (knownPaths.some(p => imageUrl.startsWith(p))) {
-        return `${API_BASE}/content/${imageUrl}`;
+        return `${base}/content/${imageUrl}`;
     }
     
     // Fallback: si no empieza con / pero es relativa, asumimos content
     if (!imageUrl.startsWith("/")) {
-        return `${API_BASE}/content/${imageUrl}`;
+        return `${base}/content/${imageUrl}`;
     }
 
-    return imageUrl;
+    // Si empieza con / pero no es /content, prepend base
+    return `${base}${imageUrl}`;
 }
 
 // ─── Componente principal ImageUploader ──────────────────────────────────────

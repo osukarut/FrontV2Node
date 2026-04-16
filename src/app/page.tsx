@@ -7,6 +7,11 @@ export interface Product {
   image_url?: string;
   imageId?: string;
   category?: string;
+  is_offer?: boolean;
+  offer_price?: number;
+  description?: string;
+  stock?: number;
+  images?: any[];
 }
 
 async function getFeaturedProducts(limit: number = 10): Promise<Product[]> {
@@ -16,7 +21,9 @@ async function getFeaturedProducts(limit: number = 10): Promise<Product[]> {
     });
     if (!res.ok) return [];
     const data = await res.json();
-    return data.map((item: any) => ({
+    const products = data.products || (Array.isArray(data) ? data : []);
+    
+    return products.map((item: any) => ({
       id: item.id.toString(),
       name: item.name,
       price: item.price,

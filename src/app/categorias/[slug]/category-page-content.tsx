@@ -41,9 +41,10 @@ export default function CategoryPageContent({
                     // 2. Obtener productos
                     const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/inventory/?category_id=${currentCat.category_id}&limit=100`);
                     const prodData = await prodRes.json();
+                    const productsList = prodData.products || (Array.isArray(prodData) ? prodData : []);
 
                     // Formatear productos para que coincidan con la interfaz de Product
-                    const formatted: Product[] = prodData.map((p: any) => ({
+                    const formatted: Product[] = productsList.map((p: any) => ({
                         id: p.id.toString(),
                         name: p.name,
                         price: p.price,

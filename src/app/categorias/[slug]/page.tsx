@@ -31,8 +31,10 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
     let products: Product[] = [];
     if (category) {
-        const rawProducts = await getCategoryProducts(category.category_id);
-        products = rawProducts.map((p: any) => ({
+        const data = await getCategoryProducts(category.category_id);
+        const productsList = data.products || (Array.isArray(data) ? data : []);
+        
+        products = productsList.map((p: any) => ({
             id: p.id.toString(),
             name: p.name,
             price: p.price,

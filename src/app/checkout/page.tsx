@@ -11,6 +11,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { TiendaModal } from "@/components/checkout/tienda-modal";
+import { SmartProductImage } from "@/components/ui/image-uploader";
 import Script from "next/script";
 
 const STATES = [
@@ -152,9 +153,13 @@ export default function CheckoutPage() {
     }, [selectedAddressId, shippingData.zip_code, cartSubtotal, addresses]);
 
     const handleCheckout = async (paymentMethod: "MercadoPago" | "Tienda" = "MercadoPago", pickupInStore: boolean = false) => {
+        if (loading) return; // Protección extra
+        setLoading(true);
+
         if (!token) {
             toast.error("Debes iniciar sesión para comprar");
             router.push("/login?redirect=/checkout");
+            setLoading(false);
             return;
         }
 
@@ -163,11 +168,13 @@ export default function CheckoutPage() {
                 description: "Revisa tu bandeja de entrada o verifica desde tu perfil."
             });
             router.push(`/verify-email?email=${encodeURIComponent(user.email)}`);
+            setLoading(false);
             return;
         }
 
         if (items.length === 0) {
             toast.error("Tu carrito está vacío");
+            setLoading(false);
             return;
         }
 
@@ -217,7 +224,6 @@ export default function CheckoutPage() {
                 } else {
                     const formatAddr = (a: any) => `${a.full_name} - ${a.street} #${a.ext_number}${a.int_number ? ' Int.' + a.int_number : ''}, Col. ${a.neighborhood}, ${a.city}, ${a.state} CP: ${a.zip_code}. Tel: ${a.phone}`;
                     finalShippingDetails = formatAddr(shippingData);
-                    setLoading(true);
                 }
             } else {
                 const addr = addresses.find(a => a.id.toString() === selectedAddressId);
@@ -227,11 +233,9 @@ export default function CheckoutPage() {
                 }
                 const formatAddr = (a: any) => `${a.full_name} - ${a.address} #${a.ext_number}${a.int_number ? ' Int.' + a.int_number : ''}, Col. ${a.neighborhood}, ${a.city}, ${a.state} CP: ${a.zip}. Tel: ${a.phone}`;
                 finalShippingDetails = formatAddr(addr);
-                setLoading(true);
             }
         } else {
             finalShippingDetails = null;
-            setLoading(true);
         }
 
         try {
@@ -473,16 +477,12 @@ export default function CheckoutPage() {
                                 {items.map((item) => (
                                     <div key={item.id} className="flex items-center justify-between p-6 border-b border-slate-50 last:border-0 hover:bg-slate-50/50 transition-colors">
                                         <div className="flex items-center gap-4">
-                                            <div className="h-16 w-16 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center">
-                                                {item.image_url ? (
-                                                    <img
-                                                        src={item.image_url.startsWith('http') ? item.image_url : `${process.env.NEXT_PUBLIC_API_URL}${item.image_url}`}
-                                                        className="object-cover h-full w-full"
-                                                        alt={item.name}
-                                                    />
-                                                ) : (
-                                                    <ShoppingBag className="h-8 w-8 text-slate-300" />
-                                                )}
+                                            <div className="h-16 w-16 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0">
+                                                <SmartProductImage
+                                                    imageUrl={item.image_url}
+                                                    alt={item.name}
+                                                    className="object-cover h-full w-full"
+                                                />
                                             </div>
                                             <div>
                                                 <h3 className="font-bold text-slate-800">{item.name}</h3>
