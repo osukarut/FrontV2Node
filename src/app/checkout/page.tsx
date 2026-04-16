@@ -272,64 +272,17 @@ export default function CheckoutPage() {
 
             const data = await res.json();
 
-            // Redirigir a Mercado Pago usando el MODAL
-            if (data.preference_id && data.public_key) {
-                // Verificar que el SDK esté cargado
-                if (typeof (window as any).MercadoPago === 'undefined') {
-                    toast.error("El sistema de pagos está cargando. Por favor, intenta de nuevo en unos segundos.");
-                    setLoading(false);
-                    return;
-                }
-
-                toast.success("Abriendo pasarela de pago...");
-
-                // Inicializar Mercado Pago
-                const mp = new (window as any).MercadoPago(data.public_key, {
-                    locale: 'es-MX'
-                });
-
-                mp.checkout({
-                    preference: {
-                        id: data.preference_id
-                    },
-                    autoOpen: true,
-                    theme: {
-                        elementsColor: '#00B1EA',
-                        headerColor: '#00B1EA'
-                    }
-                });
+            // Redirigir a Mercado Pago usando el modo de REDIRECCIÓN DIRECTA (Checkout Pro)
+            if (data.init_point) {
+                toast.success("Redirigiendo a pasarela de pago segura de Mercado Pago...");
                 
-                // --- MECANISMO DE REDIRECCIÓN DE EMERGENCIA (Polling) ---
-                const saleId = data.sale_id || data.id;
-                const pollingInterval = setInterval(async () => {
-                    try {
-                        const checkRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/sales/online/${saleId}/status`, {
-                            headers: { "Authorization": `Bearer ${token}` }
-                        });
-                        if (checkRes.ok) {
-                            const statusData = await checkRes.json();
-                            if (statusData && statusData.status === 'approved') {
-                                clearInterval(pollingInterval);
-                                toast.success("¡Pago validado correctamente!");
-                                // Limpiar el carrito antes de redirigir
-                                clearCart();
-                                window.location.href = `/checkout/success?payment_id=sandbox_simulated&status=approved&external_reference=${saleId}`;
-                            }
-                        }
-                    } catch (e) {
-                        console.error("Error en polling:", e);
-                    }
-                }, 2500);
-
-                // Limpiar intervalo si el usuario cambia de página manualmente o tras 10 min
-                setTimeout(() => clearInterval(pollingInterval), 600000);
-                
-                // Tip para Checkout Pro (Sandbox)
-                toast.info("Importante: Al terminar el pago, por favor da clic en 'Volver al sitio del vendedor' para validar tu compra.", { duration: 8000 });
-
-            } else if (data.init_point) {
-                // Fallback a redirección si algo falla con el modal
+                // Opción A: Abrir en la misma pestaña (Recomendado para evitar bloqueadores de popups)
                 window.location.href = data.init_point;
+
+                /* 
+                Opción B: Abrir en pestaña nueva si lo prefieres:
+                window.open(data.init_point, '_blank');
+                */
             } else {
                 toast.success("Pedido creado correctamente");
                 clearCart();
