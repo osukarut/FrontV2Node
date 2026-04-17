@@ -73,6 +73,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 const refreshedUser = await res.json();
                 localStorage.setItem('auth_user', JSON.stringify(refreshedUser));
                 set({ user: refreshedUser });
+            } else if (res.status === 401) {
+                // Token inválido o caducado -> Limpiar y forzar logout
+                get().logout();
             }
         } catch (error) {
             console.error("Sync error:", error);

@@ -42,6 +42,8 @@ export default function AdminDashboard() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        if (!token || !user) return; // Freno de mano: si no hay sesión, no hay peticiones
+
         if (user?.role === 'repartidor') {
             router.push('/admin/envios');
             return;
@@ -59,10 +61,12 @@ export default function AdminDashboard() {
             })
             .then(data => setStats(data))
             .catch(err => {
-                toast.error("Error al cargar estadísticas: " + err.message);
                 if (err.message === "Sesión caducada") {
-                    setTimeout(() => router.push('/login'), 1500);
+                    // No mostramos toast para no saturar, redirigimos directamente
+                    router.push('/login');
+                    return;
                 }
+                toast.error("Error al cargar estadísticas: " + err.message);
             })
             .finally(() => setLoading(false));
     }, [token, user, router]);

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CartSheet } from "@/components/checkout/CartSheet";
 import { resolveImageUrl } from "@/components/ui/image-uploader";
+import { io } from "socket.io-client";
 
 export function Header() {
   const { user, token, logout, initialize } = useAuthStore();
@@ -47,32 +48,17 @@ export function Header() {
     };
     fetchUnread();
 
-    // 2. Conexión WebSocket para actualizaciones en tiempo real
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
-    // Reemplazar http con ws y https con wss en la URL del API
-    const wsBase = apiUrl.replace(/^http/, "ws");
-    const wsUrl = `${wsBase}/api/v1/notifications/ws?token=${token}`;
-    const socket = new WebSocket(wsUrl);
+    // 2. Conexión Socket.io para actualizaciones en tiempo real
+    const socket = io(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001");
 
-    socket.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        // Incrementar contador y agregar a la lista local
-        setUnreadCount(prev => prev + 1);
-        setNotifications(prev => [data, ...prev.filter(n => n.id !== data.id)].slice(0, 8));
-
-        // Sonido sutil o feedback visual aquí si se desea
-      } catch (err) {
-        console.error("WS error:", err);
-      }
-    };
+    socket.on('notification', (data) => {
+      // Incrementar contador y agregar a la lista local
+      setUnreadCount(prev => prev + 1);
+      setNotifications(prev => [data, ...prev.filter((n: any) => n.id !== data.id)].slice(0, 8));
+    });
 
     return () => {
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.close();
-      } else if (socket.readyState === WebSocket.CONNECTING) {
-        socket.onopen = () => socket.close();
-      }
+      socket.disconnect();
     };
   }, [token, user]);
 

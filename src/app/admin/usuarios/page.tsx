@@ -38,6 +38,7 @@ export default function AdminUsersPage() {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<Partial<User> | null>(null);
     const [newPassword, setNewPassword] = useState("");
+    const [availableRoles, setAvailableRoles] = useState<{ name: string, display_name: string }[]>([]);
 
     // Paginación
     const [page, setPage] = useState(0);
@@ -78,8 +79,25 @@ export default function AdminUsersPage() {
         }
     };
 
+    const fetchRoles = async () => {
+        if (!token) return;
+        try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles`, {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                // Solo roles activos
+                setAvailableRoles(data.filter((r: any) => r.is_active));
+            }
+        } catch (e) {
+            console.error("Error al cargar roles", e);
+        }
+    };
+
     useEffect(() => {
         fetchUsers(page);
+        fetchRoles();
     }, [token, page, debouncedSearch]);
 
     const handleSave = async () => {
@@ -197,7 +215,7 @@ export default function AdminUsersPage() {
                             <TableBody>
                                 {users.map((u) => (
                                     <TableRow key={u.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <TableCell className="px-6 py-5">
+                                        <TableCell className="px-6 py-3">
                                             <div className="flex items-center gap-4">
                                                 <div className="w-11 h-11 rounded-2xl bg-fuchsia-50 flex items-center justify-center font-bold text-fuchsia-600 shadow-sm border border-fuchsia-100">
                                                     {u.full_name?.charAt(0).toUpperCase()}
@@ -323,13 +341,16 @@ export default function AdminUsersPage() {
                         <div className="space-y-2">
                             <Label className="text-slate-700 font-bold ml-1">Rol del Sistema</Label>
                             <select
-                                className="w-full h-12 rounded-2xl border-none bg-slate-50 px-4 py-2 text-sm focus:ring-2 focus:ring-fuchsia-500 appearance-none cursor-pointer"
+                                className="w-full h-12 rounded-2xl border-none bg-slate-50 px-4 py-2 text-sm focus:ring-2 focus:ring-fuchsia-500 appearance-none cursor-pointer uppercase font-bold"
                                 value={editingUser?.role || "cliente"}
                                 onChange={e => setEditingUser({ ...editingUser, role: e.target.value })}
                             >
-                                {roles.map(r => (
-                                    <option key={r} value={r}>{r.toUpperCase()}</option>
+                                {availableRoles.map(r => (
+                                    <option key={r.name} value={r.name}>{r.display_name.toUpperCase()}</option>
                                 ))}
+                                {availableRoles.length === 0 && (
+                                    <option value={editingUser?.role}>{editingUser?.role?.toUpperCase()}</option>
+                                )}
                             </select>
                         </div>
                         <div className="space-y-3 pt-6 border-t border-slate-100">

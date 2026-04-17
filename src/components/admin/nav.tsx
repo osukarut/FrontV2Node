@@ -27,13 +27,13 @@ const ALL_LINKS = [
   { href: '/admin/ventas', label: 'Pedidos', icon: ShoppingCart, roles: ['admin', 'webmaster', 'empleado'] },
   { href: '/admin/inventario', label: 'Productos', icon: Package, roles: ['admin', 'webmaster', 'empleado'] },
   { href: '/admin/usuarios', label: 'Usuarios', icon: Users, roles: ['admin', 'webmaster'] },
-  { href: '/admin/carrusel', label: 'Banners / Carrusel', icon: ImageIcon, roles: ['admin', 'webmaster'], permission: 'config:home' },
-  { href: '/admin/theme', label: 'SEO & Identidad', icon: Palette, roles: ['webmaster'] },
-  { href: '/admin/diseno-home', label: 'Diseño Home', icon: Monitor, roles: ['webmaster'], permission: 'config:home' },
-  { href: '/admin/credenciales', label: 'Config SMTP', icon: Mail, roles: ['webmaster'], permission: 'config:smtp' },
-  { href: '/admin/footer', label: 'Footer / Redes', icon: LayoutDashboard, roles: ['webmaster'], permission: 'config:home' },
-  { href: '/admin/metodos-pago', label: 'Métodos de Pago', icon: Settings, roles: ['webmaster'], permission: 'config:payments' },
-  { href: '/admin/permissions', label: 'Gestión Permisos', icon: Settings, roles: ['webmaster'], permission: 'permissions:manage' },
+  { href: '/admin/carrusel', label: 'Banners / Carrusel', icon: ImageIcon, roles: ['admin', 'webmaster'], permission: 'config:banners' },
+  { href: '/admin/theme', label: 'SEO & Identidad', icon: Palette, roles: ['admin', 'webmaster'], permission: 'config:theme' },
+  { href: '/admin/diseno-home', label: 'Diseño Home', icon: Monitor, roles: ['admin', 'webmaster'], permission: 'config:home' },
+  { href: '/admin/credenciales', label: 'Config SMTP', icon: Mail, roles: ['admin', 'webmaster'], permission: 'config:smtp' },
+  { href: '/admin/footer', label: 'Footer / Redes', icon: LayoutDashboard, roles: ['admin', 'webmaster'], permission: 'social:manage' },
+  { href: '/admin/metodos-pago', label: 'Métodos de Pago', icon: Settings, roles: ['admin', 'webmaster'], permission: 'config:payments' },
+  { href: '/admin/permissions', label: 'Gestión Permisos', icon: Settings, roles: ['admin', 'webmaster'], permission: 'permissions:manage' },
 ];
 
 export function AdminNav({ isMobile = false }: { isMobile?: boolean }) {

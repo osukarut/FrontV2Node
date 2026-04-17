@@ -21,6 +21,14 @@ const ROLE_LABELS: Record<string, { label: string, icon: any, color: string }> =
     customer: { label: 'Cliente', icon: User, color: 'text-slate-600' }
 };
 
+const getRoleInfo = (role: string) => {
+    return ROLE_LABELS[role] || { 
+        label: role.charAt(0).toUpperCase() + role.slice(1), 
+        icon: User, 
+        color: 'text-slate-500' 
+    };
+};
+
 export default function NotificationControlPage() {
     const { user, token } = useAuthStore();
     const router = useRouter();
@@ -95,7 +103,15 @@ export default function NotificationControlPage() {
         return acc;
     }, {} as Record<string, NotificationConfig[]>);
 
-    const roles = Object.keys(ROLE_LABELS).filter(r => groupedConfigs[r]);
+    // Obtener todos los roles presentes en la configuración
+    const roles = Object.keys(groupedConfigs).sort((a, b) => {
+        // Prioridad: webmaster, luego admin, luego los demás
+        if (a === 'webmaster') return -1;
+        if (b === 'webmaster') return 1;
+        if (a === 'admin') return -1;
+        if (b === 'admin') return 1;
+        return a.localeCompare(b);
+    });
 
     return (
         <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-700">
@@ -115,7 +131,7 @@ export default function NotificationControlPage() {
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
                 {roles.map(role => {
-                    const info = ROLE_LABELS[role];
+                    const info = getRoleInfo(role);
                     const RoleIcon = info.icon;
                     return (
                         <section key={role} className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
@@ -136,10 +152,10 @@ export default function NotificationControlPage() {
 
                             <div className="divide-y divide-slate-50">
                                 {groupedConfigs[role].map(config => (
-                                    <div key={config.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors group">
+                                    <div key={config.id} className="py-2 px-4 flex items-center justify-between hover:bg-slate-50 transition-colors group">
                                         <div className="flex items-center gap-3">
-                                            <div className={`w-2 h-2 rounded-full ${config.is_enabled ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]' : 'bg-slate-300'}`} />
-                                            <span className={`text-sm font-bold ${config.is_enabled ? 'text-slate-700' : 'text-slate-400 line-through'}`}>
+                                            <div className={`w-1.5 h-1.5 rounded-full ${config.is_enabled ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]' : 'bg-slate-300'}`} />
+                                            <span className={`text-xs font-bold ${config.is_enabled ? 'text-slate-700' : 'text-slate-400 line-through'}`}>
                                                 {config.notification_type}
                                             </span>
                                         </div>

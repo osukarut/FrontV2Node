@@ -1,11 +1,30 @@
 'use client';
 
-import { useAuthStore } from '@/store/auth-store';
 import { useEffect, useState } from 'react';
-import { Shield, Save, CheckCircle, XCircle, Info, Lock } from 'lucide-react';
+import { useAuthStore } from '@/store/auth-store';
+import { Shield, Save, CheckCircle, XCircle, Info, Lock, Plus, Edit2, Power } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+
+interface Role {
+    id: number;
+    name: string;
+    display_name: string;
+    description: string;
+    is_active: boolean;
+}
 
 interface Permission {
     id: number;
@@ -15,25 +34,28 @@ interface Permission {
     description: string;
 }
 
-const ROLES = [
-    { label: 'Webmaster', value: 'webmaster' },
-    { label: 'Administrador', value: 'admin' },
-    { label: 'Empleado', value: 'empleado' },
-    { label: 'Repartidor', value: 'repartidor' },
-    { label: 'Cliente', value: 'cliente' }
-];
-
 export default function PermissionsPage() {
     const { token, user } = useAuthStore();
     const { toast } = useToast();
     const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
+    const [roles, setRoles] = useState<Role[]>([]);
     const [selectedRole, setSelectedRole] = useState('admin');
     const [rolePermissions, setRolePermissions] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    
+    // Estados para Modales
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [newRole, setNewRole] = useState({ name: '', display_name: '', description: '' });
+    const [editingRole, setEditingRole] = useState<Role | null>(null);
 
     useEffect(() => {
-        fetchAllPermissions();
+        const init = async () => {
+            await fetchAllPermissions();
+            await fetchRoles();
+        };
+        init();
     }, [token]);
 
     useEffect(() => {
@@ -42,10 +64,29 @@ export default function PermissionsPage() {
         }
     }, [selectedRole, token]);
 
+    const fetchRoles = async () => {
+        if (!token) return;
+        try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles`, {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setRoles(data);
+                // Si el rol seleccionado no existe en la nueva lista, volver a admin
+                if (!data.find((r: Role) => r.name === selectedRole)) {
+                    setSelectedRole('admin');
+                }
+            }
+        } catch (error) {
+            console.error("Error fetching roles:", error);
+        }
+    };
+
     const fetchAllPermissions = async () => {
         if (!token) return;
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/permissions`, {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles/permissions/all`, {
                 headers: { "Authorization": `Bearer ${token}` }
             });
             if (res.ok) {
@@ -62,7 +103,7 @@ export default function PermissionsPage() {
     const fetchRolePermissions = async (role: string) => {
         if (!token) return;
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/roles/${role}/permissions`, {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles/${role}/permissions`, {
                 headers: { "Authorization": `Bearer ${token}` }
             });
             if (res.ok) {
@@ -88,7 +129,7 @@ export default function PermissionsPage() {
         if (!token) return;
         setIsSaving(true);
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/roles/${selectedRole}/permissions`, {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles/${selectedRole}/permissions`, {
                 method: "POST",
                 headers: { 
                     "Authorization": `Bearer ${token}`,
@@ -116,6 +157,49 @@ export default function PermissionsPage() {
         }
     };
 
+    const handleCreateRole = async () => {
+        if (!token || !newRole.name || !newRole.display_name) return;
+        try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles`, {
+                method: "POST",
+                headers: { 
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(newRole)
+            });
+            if (res.ok) {
+                toast({ title: "Rol Creado", description: `El rol ${newRole.display_name} ha sido añadido.` });
+                setIsCreateModalOpen(false);
+                setNewRole({ name: '', display_name: '', description: '' });
+                await fetchRoles();
+            }
+        } catch (error) {
+            toast({ title: "Error", description: "No se pudo crear el rol.", variant: "destructive" });
+        }
+    };
+
+    const handleUpdateRole = async () => {
+        if (!token || !editingRole) return;
+        try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles/${editingRole.id}`, {
+                method: "PUT",
+                headers: { 
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(editingRole)
+            });
+            if (res.ok) {
+                toast({ title: "Rol Actualizado", description: "Los cambios han sido guardados." });
+                setIsEditModalOpen(false);
+                await fetchRoles();
+            }
+        } catch (error) {
+            toast({ title: "Error", description: "No se pudo actualizar el rol.", variant: "destructive" });
+        }
+    };
+
     if (isLoading) {
         return <div className="p-8 text-center">Cargando matriz de permisos...</div>;
     }
@@ -139,15 +223,76 @@ export default function PermissionsPage() {
                     <p className="text-slate-500 text-sm">Configura qué vistas y actividades puede realizar cada rol.</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <select 
-                        value={selectedRole}
-                        onChange={(e) => setSelectedRole(e.target.value)}
-                        className="bg-white border border-slate-200 rounded-lg px-4 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                        {ROLES.map(role => (
-                            <option key={role.value} value={role.value}>{role.label}</option>
-                        ))}
-                    </select>
+                    <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg pr-2">
+                        <select 
+                            value={selectedRole}
+                            onChange={(e) => setSelectedRole(e.target.value)}
+                            className="bg-transparent px-4 py-2 text-sm font-medium focus:outline-none"
+                        >
+                            {roles.map(role => (
+                                <option key={role.name} value={role.name}>{role.display_name} {!role.is_active && '(Inactivo)'}</option>
+                            ))}
+                        </select>
+                        {user?.role === 'webmaster' && selectedRole !== 'webmaster' && (
+                            <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="h-8 w-8 p-0"
+                                onClick={() => {
+                                    setEditingRole(roles.find(r => r.name === selectedRole) || null);
+                                    setIsEditModalOpen(true);
+                                }}
+                            >
+                                <Edit2 className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
+                    </div>
+
+                    {user?.role === 'webmaster' && (
+                        <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" className="gap-2">
+                                    <Plus className="h-4 w-4" /> Nuevo Rol
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>Crear Nuevo Rol de Usuario</DialogTitle>
+                                </DialogHeader>
+                                <div className="space-y-4 py-4">
+                                    <div className="space-y-2">
+                                        <Label>Nombre técnico (ID)</Label>
+                                        <Input 
+                                            placeholder="ej: marketing_manager" 
+                                            value={newRole.name}
+                                            onChange={(e) => setNewRole({...newRole, name: e.target.value})}
+                                        />
+                                        <p className="text-[10px] text-slate-400">Se usará internamente para referencias de código.</p>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Nombre para mostrar</Label>
+                                        <Input 
+                                            placeholder="ej: Gerente de Marketing" 
+                                            value={newRole.display_name}
+                                            onChange={(e) => setNewRole({...newRole, display_name: e.target.value})}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Descripción</Label>
+                                        <Textarea 
+                                            placeholder="Breve descripción de las responsabilidades..." 
+                                            value={newRole.description}
+                                            onChange={(e) => setNewRole({...newRole, description: e.target.value})}
+                                        />
+                                    </div>
+                                </div>
+                                <DialogFooter>
+                                    <Button onClick={handleCreateRole} className="bg-blue-600 hover:bg-blue-700">Crear Rol</Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    )}
+
                     <Button 
                         onClick={handleSave} 
                         disabled={isSaving}
@@ -157,6 +302,53 @@ export default function PermissionsPage() {
                     </Button>
                 </div>
             </header>
+
+            {/* Modal de Edición */}
+            <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Editar Rol: {editingRole?.display_name}</DialogTitle>
+                    </DialogHeader>
+                    {editingRole && (
+                        <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                                <Label>Nombre para mostrar</Label>
+                                <Input 
+                                    value={editingRole.display_name}
+                                    onChange={(e) => setEditingRole({...editingRole, display_name: e.target.value})}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Descripción</Label>
+                                <Textarea 
+                                    value={editingRole.description}
+                                    onChange={(e) => setEditingRole({...editingRole, description: e.target.value})}
+                                />
+                            </div>
+                            <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
+                                <div className="space-y-0.5">
+                                    <Label>Estado del Rol</Label>
+                                    <p className="text-[10px] text-slate-500">
+                                        {editingRole.is_active ? 'El rol está activo y funcional.' : 'El rol está desactivado.'}
+                                    </p>
+                                </div>
+                                <Button 
+                                    variant={editingRole.is_active ? "destructive" : "outline"}
+                                    size="sm"
+                                    className="gap-2"
+                                    onClick={() => setEditingRole({...editingRole, is_active: !editingRole.is_active})}
+                                >
+                                    <Power className="h-4 w-4" />
+                                    {editingRole.is_active ? 'Desactivar' : 'Activar'}
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button onClick={handleUpdateRole} className="bg-blue-600 hover:bg-blue-700">Guardar Cambios</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             {selectedRole === 'webmaster' && (
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3 text-amber-800 text-sm">
