@@ -124,8 +124,8 @@ export function CartSheet() {
                                     </Link>
                                 </Button>
                                 <SheetTrigger asChild>
-                                    <Button variant="ghost" className="w-full hover:bg-white text-slate-500 font-medium">
-                                        Seguir comprando
+                                    <Button asChild variant="ghost" className="w-full hover:bg-white text-slate-500 font-medium cursor-pointer">
+                                        <Link href="/shop">Seguir comprando</Link>
                                     </Button>
                                 </SheetTrigger>
                             </div>

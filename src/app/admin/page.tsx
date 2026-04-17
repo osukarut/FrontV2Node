@@ -27,6 +27,7 @@ interface DashboardStats {
     total_revenue: number;
     total_shipping_revenue: number;
     net_profit_products: number;
+    cogs: number;
     inventory_val_cost: number;
     inventory_val_retail: number;
     pending_shipments: number;
@@ -235,13 +236,15 @@ export default function AdminDashboard() {
                         </CardHeader>
                         <CardContent className="p-8 pt-0 relative z-10 space-y-5">
                             <div>
-                                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Costo Fijo (Inversión)</div>
+                                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Inversión en Piso (Costo Actual)</div>
                                 <div className="text-3xl font-black tracking-tighter">${(stats.inventory_val_cost || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</div>
                             </div>
-                            <div className="bg-white/5 p-4 rounded-2xl border border-white/5 space-y-1">
-                                <div className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Proyección de Venta Bruta</div>
-                                <div className="text-xl font-black tracking-tighter text-emerald-400">${(stats.inventory_val_retail || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</div>
-                                <p className="text-xs text-slate-400 font-medium mt-1">Al vender el 100% de la mercancía basada en su precio de lista actual.</p>
+                            <div className="bg-emerald-500/10 p-4 rounded-2xl border border-emerald-500/10 space-y-1">
+                                <div className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Utilidad Potencial en Almacén</div>
+                                <div className="text-xl font-black tracking-tighter text-emerald-400">
+                                    ${(stats.inventory_potential_profit || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}
+                                </div>
+                                <p className="text-[10px] text-slate-400 font-medium mt-1 uppercase tracking-tight">Ganancia estimada tras costos e impuestos si vendes el 100% del stock activo.</p>
                             </div>
                         </CardContent>
                         <Package className="absolute -bottom-6 -right-6 h-32 w-32 text-white/5 rotate-12 group-hover:rotate-0 transition-transform duration-700" />
@@ -261,7 +264,11 @@ export default function AdminDashboard() {
                         <div className="space-y-6">
                             <div className="flex justify-between items-end border-b border-slate-50 pb-3">
                                 <span className="text-[11px] font-black text-emerald-600 uppercase tracking-widest">Utilidad Neta de Prod.</span>
-                                <span className="text-xl font-black text-slate-900 tracking-tighter">${(stats.net_profit_products || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
+                                <span className="text-xl font-black text-emerald-600 tracking-tighter">${(stats.net_profit_products || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
+                            </div>
+                            <div className="flex justify-between items-end border-b border-slate-50 pb-3">
+                                <span className="text-[11px] font-black text-blue-600 uppercase tracking-widest">Inversión Recuperada</span>
+                                <span className="text-xl font-black text-slate-900 tracking-tighter">${(stats.cogs || 0).toLocaleString('es-MX', {minimumFractionDigits: 2})}</span>
                             </div>
                             <div className="flex justify-between items-end border-b border-slate-50 pb-3">
                                 <span className="text-[11px] font-black text-amber-600 uppercase tracking-widest">Ingresos Logística</span>

@@ -69,13 +69,17 @@ export default function CheckoutPage() {
 
     // Nueva Regla: No se puede entrar al checkout sin items
     useEffect(() => {
-        if (isClient && items.length === 0 && !loading) {
-            router.push("/");
-            // Usamos un pequeño delay para que el toast no se pierda en la navegación si es muy rápida
-            setTimeout(() => {
+        if (!isClient) return;
+
+        // Esperamos un momento corto (500ms) para dar tiempo al Context de cargar del localStorage
+        const timer = setTimeout(() => {
+            if (items.length === 0 && !loading) {
+                router.push("/");
                 toast.info("Agrega artículos a tu carrito para finalizar la compra");
-            }, 100);
-        }
+            }
+        }, 800);
+
+        return () => clearTimeout(timer);
     }, [items, router, loading, isClient]);
 
     const [addresses, setAddresses] = useState<any[]>([]);
@@ -85,6 +89,11 @@ export default function CheckoutPage() {
     const [shippingCost, setShippingCost] = useState(0);
     const [shippingReason, setShippingReason] = useState("");
     const [saveNewAddress, setSaveNewAddress] = useState(true);
+
+    const [paymentConfig, setPaymentConfig] = useState<{
+        mercadopago: { is_active: boolean; public_key: string | null; is_sandbox: boolean };
+        tienda: { is_active: boolean };
+    } | null>(null);
 
     const [shippingData, setShippingData] = useState({
         label: "Casa",
@@ -98,6 +107,22 @@ export default function CheckoutPage() {
         zip_code: "",
         phone: "",
     });
+
+    // Cargar configuración de pagos
+    useEffect(() => {
+        const fetchConfig = async () => {
+            try {
+                const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/sales/config`);
+                if (res.ok) {
+                    const data = await res.json();
+                    setPaymentConfig(data);
+                }
+            } catch (err) {
+                console.error("Error cargando métodos de pago:", err);
+            }
+        };
+        fetchConfig();
+    }, []);
 
     useEffect(() => {
         if (token) {
@@ -542,28 +567,36 @@ export default function CheckoutPage() {
                                 </div>
                             </CardContent>
                             <CardFooter className="p-6 flex flex-col gap-3">
-                                <Button
-                                    className="w-full h-14 bg-[#009EE3] text-white hover:bg-[#008DD0] font-bold text-lg rounded-2xl transition-all active:scale-95"
-                                    onClick={() => handleCheckout("MercadoPago")}
-                                    disabled={loading}
-                                >
-                                    {loading ? <Loader2 className="animate-spin h-6 w-6" /> : (
-                                        <>
-                                            <CreditCard className="mr-2 h-5 w-5" />
-                                            Pagar con Mercado Pago
-                                        </>
-                                    )}
-                                </Button>
-                                <span className="text-center text-xs text-slate-400 font-medium">O si lo prefieres:</span>
-                                <Button
-                                    className="w-full h-14 bg-slate-800 text-white hover:bg-slate-700 font-bold text-lg rounded-2xl transition-all active:scale-95 border-2 border-slate-700"
-                                    onClick={() => setIsTiendaModalOpen(true)}
-                                    disabled={loading}
-                                >
-                                    {loading && <Loader2 className="animate-spin h-6 w-6 mr-2" />}
-                                    {!loading && <Building2 className="mr-2 h-5 w-5" />}
-                                    Pagar en Tienda / Transferir
-                                </Button>
+                                {paymentConfig?.mercadopago?.is_active && (
+                                    <Button
+                                        className="w-full h-14 bg-[#009EE3] text-white hover:bg-[#008DD0] font-bold text-lg rounded-2xl transition-all active:scale-95"
+                                        onClick={() => handleCheckout("MercadoPago")}
+                                        disabled={loading}
+                                    >
+                                        {loading ? <Loader2 className="animate-spin h-6 w-6" /> : (
+                                            <>
+                                                <CreditCard className="mr-2 h-5 w-5" />
+                                                Pagar con Mercado Pago
+                                            </>
+                                        )}
+                                    </Button>
+                                )}
+                                
+                                {paymentConfig?.mercadopago?.is_active && paymentConfig?.tienda?.is_active && (
+                                    <span className="text-center text-xs text-slate-400 font-medium">O si lo prefieres:</span>
+                                )}
+
+                                {paymentConfig?.tienda?.is_active && (
+                                    <Button
+                                        className="w-full h-14 bg-slate-800 text-white hover:bg-slate-700 font-bold text-lg rounded-2xl transition-all active:scale-95 border-2 border-slate-700"
+                                        onClick={() => setIsTiendaModalOpen(true)}
+                                        disabled={loading}
+                                    >
+                                        {loading && <Loader2 className="animate-spin h-6 w-6 mr-2" />}
+                                        {!loading && <Building2 className="mr-2 h-5 w-5" />}
+                                        Pagar en Tienda / Transferir
+                                    </Button>
+                                )}
                             </CardFooter>
                         </Card>
 

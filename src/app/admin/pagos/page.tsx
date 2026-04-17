@@ -26,10 +26,13 @@ import { toast } from "sonner";
 
 interface PaymentConfig {
     id: number;
-    provider_name: string;
+    provider: string; // Cambiado de provider_name a provider para coincidir con DB
     public_key: string;
     access_token: string;
     webhook_url?: string;
+    success_url?: string;
+    failure_url?: string;
+    pending_url?: string;
     is_sandbox: boolean;
     is_active: boolean;
 }
@@ -54,10 +57,13 @@ export default function MercadoPagoPage() {
     const LOG_LIMIT = 20;
 
     const [formData, setFormData] = useState({
-        provider_name: "mercadopago",
+        provider: "mercadopago",
         public_key: "",
         access_token: "",
         webhook_url: "",
+        success_url: "",
+        failure_url: "",
+        pending_url: "",
         is_sandbox: true,
         is_active: true
     });
@@ -132,10 +138,13 @@ export default function MercadoPagoPage() {
 
     const clearForm = () => {
         setFormData({
-            provider_name: "mercadopago",
+            provider: "mercadopago",
             public_key: "",
             access_token: "",
             webhook_url: "",
+            success_url: "",
+            failure_url: "",
+            pending_url: "",
             is_sandbox: true,
             is_active: true
         });
@@ -145,10 +154,13 @@ export default function MercadoPagoPage() {
     const handleEdit = (config: PaymentConfig) => {
         setEditingId(config.id);
         setFormData({
-            provider_name: config.provider_name,
-            public_key: config.public_key,
-            access_token: config.access_token,
+            provider: config.provider || "mercadopago",
+            public_key: config.public_key || "",
+            access_token: config.access_token || "",
             webhook_url: config.webhook_url || "",
+            success_url: config.success_url || "",
+            failure_url: config.failure_url || "",
+            pending_url: config.pending_url || "",
             is_sandbox: config.is_sandbox,
             is_active: config.is_active
         });
@@ -261,12 +273,49 @@ export default function MercadoPagoPage() {
                                         <Webhook className="h-3 w-3" /> Webhook URL
                                     </Label>
                                     <Input
-                                        className="h-12 border-slate-200 focus:ring-blue-500 font-medium text-xs bg-blue-50/30"
-                                        placeholder="https://su-tunel.ngrok.app/api/v1/sales/webhook"
+                                        className="h-12 border-slate-200 focus:ring-blue-500 font-medium text-xs bg-blue-50/10"
+                                        placeholder="https://api.biosani.com/api/v1/sales/webhook"
                                         value={formData.webhook_url}
                                         onChange={e => setFormData({ ...formData, webhook_url: e.target.value })}
                                     />
-                                    <p className="text-[10px] text-slate-400 font-medium italic">Debe ser una URL HTTPS accesible desde internet para recibir IPN/Webhooks.</p>
+                                </div>
+                                <div className="space-y-6 pt-4 border-t border-slate-100">
+                                    <h4 className="text-[10px] font-black uppercase text-blue-500 tracking-widest italic">URLs de Retorno Dinámicas (Opcionales para Sandbox)</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Success URL</Label>
+                                            <Input
+                                                className="h-10 border-slate-200 focus:ring-green-500 text-xs bg-slate-50/30"
+                                                placeholder="https://su-dominio.com/success"
+                                                value={formData.success_url}
+                                                onChange={e => setFormData({ ...formData, success_url: e.target.value })}
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Failure URL</Label>
+                                            <Input
+                                                className="h-10 border-slate-200 focus:ring-red-500 text-xs bg-slate-50/30"
+                                                placeholder="https://su-dominio.com/failure"
+                                                value={formData.failure_url}
+                                                onChange={e => setFormData({ ...formData, failure_url: e.target.value })}
+                                            />
+                                        </div>
+                                        <div className="space-y-2 md:col-span-2">
+                                            <Label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Pending URL</Label>
+                                            <Input
+                                                className="h-10 border-slate-200 focus:ring-amber-500 text-xs bg-slate-50/30"
+                                                placeholder="https://su-dominio.com/pending"
+                                                value={formData.pending_url}
+                                                onChange={e => setFormData({ ...formData, pending_url: e.target.value })}
+                                            />
+                                        </div>
+                                    </div>
+                                    {!formData.is_sandbox && (!formData.success_url || !formData.failure_url) && (
+                                        <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-100 rounded-xl">
+                                            <AlertCircle className="h-4 w-4 text-red-500" />
+                                            <p className="text-[10px] text-red-700 font-bold uppercase">En PRODUCCIÓN las URLs de retorno son obligatorias.</p>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 

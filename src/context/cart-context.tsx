@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useReducer, ReactNode, useMemo } from 'react';
+import { createContext, useContext, useReducer, ReactNode, useMemo, useState, useEffect } from 'react';
 import { type Product } from '@/components/products/product-grid';
 import { useToast } from '@/hooks/use-toast';
 
@@ -77,7 +77,33 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 // Provider
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(cartReducer, { items: [] });
+  const [isHydrated, setIsHydrated] = useState(false);
   const { toast } = useToast();
+
+  // 1. Cargar desde LocalStorage al iniciar
+  useEffect(() => {
+    const savedCart = localStorage.getItem('biosani_cart');
+    if (savedCart) {
+      try {
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          parsed.forEach(item => {
+            dispatch({ type: 'ADD_ITEM', payload: { product: item, quantity: item.quantity } });
+          });
+        }
+      } catch (e) {
+        console.error("Error al cargar el carrito persistente", e);
+      }
+    }
+    setIsHydrated(true);
+  }, []);
+
+  // 2. Guardar en LocalStorage cuando cambie
+  useEffect(() => {
+    if (isHydrated) {
+      localStorage.setItem('biosani_cart', JSON.stringify(state.items));
+    }
+  }, [state.items, isHydrated]);
 
   const addToCart = (product: Product, quantity = 1) => {
     dispatch({ type: 'ADD_ITEM', payload: { product, quantity } });
