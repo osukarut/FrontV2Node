@@ -107,18 +107,33 @@ export default function AdminUsersPage() {
         }
 
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/users/${editingUser.id}`, {
-                method: "PUT",
+            const isEditing = !!editingUser?.id;
+            const url = isEditing 
+                ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/users/${editingUser.id}`
+                : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/admin-create-user`;
+            
+            const method = isEditing ? "PUT" : "POST";
+            const body = isEditing 
+                ? editingUser 
+                : { ...editingUser, password: newPassword };
+
+            if (!isEditing && !newPassword) {
+                toast.error("La contraseña es obligatoria para nuevos usuarios");
+                return;
+            }
+
+            const res = await fetch(url, {
+                method,
                 headers: {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 },
-                body: JSON.stringify(editingUser)
+                body: JSON.stringify(body)
             });
 
             if (res.ok) {
-                if (newPassword) {
-                    const pwRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/users/${editingUser.id}/change-password`, {
+                if (isEditing && newPassword) {
+                    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/users/${editingUser.id}/change-password`, {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
@@ -126,18 +141,15 @@ export default function AdminUsersPage() {
                         },
                         body: JSON.stringify({ new_password: newPassword })
                     });
-                    if (!pwRes.ok) {
-                        toast.error("Error al cambiar la contraseña");
-                    } else {
-                        toast.success("Contraseña actualizada");
-                    }
                 }
-                toast.success("Usuario actualizado");
+                toast.success(isEditing ? "Usuario actualizado" : "Usuario creado exitosamente");
                 setIsDialogOpen(false);
                 setNewPassword("");
+                setEditingUser(null);
                 fetchUsers(page);
             } else {
-                toast.error("Error al guardar");
+                const error = await res.json();
+                toast.error(error.detail || "Error al procesar");
             }
         } catch (err) {
             toast.error("Error de conexión");
@@ -149,9 +161,7 @@ export default function AdminUsersPage() {
             toast.error("No puedes desactivarte a ti mismo");
             return;
         }
-
         if (!confirm(`¿Estás seguro de desactivar a "${name}"?`)) return;
-
         try {
             const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/users/${id}`, {
                 method: "DELETE",
@@ -166,11 +176,6 @@ export default function AdminUsersPage() {
         }
     };
 
-    const roles = ["admin", "empleado", "repartidor", "cliente"];
-    if (currentUser?.role === "webmaster") {
-        roles.unshift("webmaster");
-    }
-
     return (
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -180,9 +185,16 @@ export default function AdminUsersPage() {
                     </div>
                     <div>
                         <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Gestión de Usuarios</h1>
-                        <p className="text-slate-500 text-sm">Administra roles y permisos</p>
+                        <p className="text-slate-500 text-sm">Administra roles y permisos del sistema</p>
                     </div>
                 </div>
+                <Button 
+                    onClick={() => { setEditingUser({ role: 'cliente' }); setIsDialogOpen(true); }}
+                    className="bg-fuchsia-600 hover:bg-fuchsia-700 text-white rounded-2xl h-12 px-6 shadow-lg shadow-fuchsia-200"
+                >
+                    <UserPlus className="mr-2 h-5 w-5" />
+                    Nuevo Usuario
+                </Button>
             </div>
 
             <Card className="border-none shadow-xl shadow-slate-200/50 overflow-hidden rounded-[2.5rem]">
@@ -229,13 +241,14 @@ export default function AdminUsersPage() {
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <Badge className={`${u.role === 'webmaster' ? 'bg-red-600' :
+                                            <Badge className={`${u.role === 'webmaster' ? 'bg-indigo-600' :
                                                 u.role === 'admin' ? 'bg-blue-600' :
-                                                    u.role === 'empleado' ? 'bg-green-600' :
-                                                        u.role === 'repartidor' ? 'bg-orange-600' :
-                                                            'bg-slate-400'
+                                                    u.role === 'marketing' ? 'bg-fuchsia-600' :
+                                                        u.role === 'empleado' ? 'bg-emerald-600' :
+                                                            u.role === 'repartidor' ? 'bg-orange-600' :
+                                                                'bg-slate-400'
                                                 } text-white px-3 py-1 rounded-lg border-none hover:opacity-90 transition-opacity`}>
-                                                {u.role}
+                                                {u.role.toUpperCase()}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
@@ -271,18 +284,10 @@ export default function AdminUsersPage() {
                                         </TableCell>
                                     </TableRow>
                                 ))}
-                                {users.length === 0 && !loading && (
-                                    <TableRow>
-                                        <TableCell colSpan={4} className="h-32 text-center text-slate-400 italic">
-                                            No se encontraron usuarios...
-                                        </TableCell>
-                                    </TableRow>
-                                )}
                             </TableBody>
                         </Table>
                     )}
                 </CardContent>
-                {/* Paginación */}
                 {!loading && (users.length > 0 || page > 0) && (
                     <div className="p-6 bg-white border-t border-slate-50 flex items-center justify-between">
                         <div className="text-sm text-slate-500">
@@ -314,19 +319,26 @@ export default function AdminUsersPage() {
 
             <Dialog open={isDialogOpen} onOpenChange={(open) => {
                 setIsDialogOpen(open);
-                if (!open) setNewPassword("");
+                if (!open) {
+                    setNewPassword("");
+                    setEditingUser(null);
+                }
             }}>
                 <DialogContent className="sm:max-w-[425px] rounded-[2.5rem] border-none shadow-2xl p-8 bg-white">
                     <DialogHeader className="mb-4">
-                        <DialogTitle className="text-2xl font-bold text-slate-900">Editar Usuario</DialogTitle>
-                        <DialogDescription className="text-slate-500">Modifica los datos y rol del usuario.</DialogDescription>
+                        <DialogTitle className="text-2xl font-bold text-slate-900">
+                            {editingUser?.id ? "Editar Usuario" : "Crear Nuevo Usuario"}
+                        </DialogTitle>
+                        <DialogDescription className="text-slate-500">
+                            {editingUser?.id ? "Modifica los datos y rol del usuario." : "Completa los datos para dar de alta a un nuevo integrante."}
+                        </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-6 py-2">
                         <div className="space-y-2">
                             <Label className="text-slate-700 font-bold ml-1">Nombre Completo</Label>
                             <Input
                                 className="h-12 bg-slate-50 border-none rounded-2xl px-4 focus:ring-2 focus:ring-fuchsia-500"
-                                value={editingUser?.full_name}
+                                value={editingUser?.full_name || ""}
                                 onChange={e => setEditingUser({ ...editingUser, full_name: e.target.value })}
                             />
                         </div>
@@ -334,7 +346,7 @@ export default function AdminUsersPage() {
                             <Label className="text-slate-700 font-bold ml-1">Email</Label>
                             <Input
                                 className="h-12 bg-slate-50 border-none rounded-2xl px-4 focus:ring-2 focus:ring-fuchsia-500"
-                                value={editingUser?.email}
+                                value={editingUser?.email || ""}
                                 onChange={e => setEditingUser({ ...editingUser, email: e.target.value })}
                             />
                         </div>
@@ -345,31 +357,38 @@ export default function AdminUsersPage() {
                                 value={editingUser?.role || "cliente"}
                                 onChange={e => setEditingUser({ ...editingUser, role: e.target.value })}
                             >
-                                {availableRoles.map(r => (
-                                    <option key={r.name} value={r.name}>{r.display_name.toUpperCase()}</option>
-                                ))}
-                                {availableRoles.length === 0 && (
-                                    <option value={editingUser?.role}>{editingUser?.role?.toUpperCase()}</option>
-                                )}
+                                <option value="cliente">CLIENTE</option>
+                                <option value="repartidor">REPARTIDOR</option>
+                                <option value="empleado">EMPLEADO</option>
+                                <option value="marketing">MARKETING</option>
+                                <option value="admin">ADMINISTRADOR</option>
+                                {currentUser?.role === 'webmaster' && <option value="webmaster">WEBMASTER</option>}
                             </select>
                         </div>
                         <div className="space-y-3 pt-6 border-t border-slate-100">
-                            <Label className="text-red-500 font-bold ml-1 flex items-center gap-2">
-                                Cambiar Contraseña <span className="text-[10px] bg-red-50 px-2 py-0.5 rounded uppercase tracking-wider">Opcional</span>
+                            <Label className="text-slate-700 font-bold ml-1 flex items-center gap-2">
+                                {editingUser?.id ? "Cambiar Contraseña" : "Contraseña de Acceso"} 
+                                {!editingUser?.id && <span className="text-[10px] bg-red-500 text-white px-2 py-0.5 rounded uppercase tracking-wider">Obligatorio</span>}
                             </Label>
                             <Input
                                 type="password"
-                                className="h-12 bg-red-50/30 border-none rounded-2xl px-4 focus:ring-2 focus:ring-red-400 placeholder:text-red-200"
-                                placeholder="Escribe para cambiarla..."
+                                className={`h-12 border-none rounded-2xl px-4 focus:ring-2 ${editingUser?.id ? 'bg-slate-50 focus:ring-fuchsia-500' : 'bg-red-50/50 focus:ring-red-400'}`}
+                                placeholder={editingUser?.id ? "Dejar vacío para no cambiar..." : "Asigna una contraseña inicial"}
                                 value={newPassword}
                                 onChange={e => setNewPassword(e.target.value)}
                             />
-                            <p className="text-[10px] text-slate-400 ml-1 leading-tight">Solo completa este campo si deseas reestablecer la contraseña del usuario.</p>
+                            <p className="text-[10px] text-slate-400 ml-1 leading-tight">
+                                {editingUser?.id 
+                                    ? "Solo completa este campo si deseas reestablecer la contraseña." 
+                                    : "Define la clave con la que el usuario iniciará sesión."}
+                            </p>
                         </div>
                     </div>
                     <DialogFooter className="mt-8 flex gap-3">
                         <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-2xl h-12 flex-1 font-bold text-slate-500">Cancelar</Button>
-                        <Button onClick={handleSave} className="bg-fuchsia-600 hover:bg-fuchsia-700 text-white rounded-2xl h-12 flex-1 font-bold shadow-lg shadow-fuchsia-200 transition-all active:scale-95">Guardar Cambios</Button>
+                        <Button onClick={handleSave} className="bg-fuchsia-600 hover:bg-fuchsia-700 text-white rounded-2xl h-12 flex-1 font-bold shadow-lg shadow-fuchsia-200 transition-all active:scale-95">
+                            {editingUser?.id ? "Guardar Cambios" : "Crear Usuario"}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

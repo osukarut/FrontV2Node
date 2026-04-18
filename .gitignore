@@ -36,6 +36,8 @@ next-env.d.ts
 
 # Biosani Testing/Docs/Old
 toimprove/
+scratch/
+templates_debug.json
 refactor_urls.py
 *.log
 *.db

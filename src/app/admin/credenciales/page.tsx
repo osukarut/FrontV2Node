@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Loader2, Plus, Mail, Shield, Check, Trash2, Server } from "lucide-react";
+import { Loader2, Plus, Mail, Shield, Check, Trash2, Server, Pencil } from "lucide-react";
 
 interface Credential {
     id: number;
@@ -27,6 +27,7 @@ export default function CredentialsPage() {
     const [credentials, setCredentials] = useState<Credential[]>([]);
     const [loading, setLoading] = useState(true);
     const [showForm, setShowForm] = useState(false);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
 
     // Form State
     const [formData, setFormData] = useState({
@@ -60,24 +61,48 @@ export default function CredentialsPage() {
         }
     };
 
-    const handleCreate = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/email-config/`, {
-                method: "POST",
+            const url = selectedId 
+                ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/email-config/${selectedId}`
+                : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/email-config/`;
+            
+            const method = selectedId ? "PUT" : "POST";
+
+            const res = await fetch(url, {
+                method,
                 headers: {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 },
                 body: JSON.stringify(formData),
             });
-            if (!res.ok) throw new Error("Error creating credential");
-            toast.success("Credencial agregada");
+            if (!res.ok) throw new Error("Error procesando configuración");
+            toast.success(selectedId ? "Configuración actualizada" : "Credencial agregada");
             setShowForm(false);
+            setSelectedId(null);
             fetchCredentials();
         } catch (err: any) {
             toast.error(err.message);
         }
+    };
+
+    const handleEdit = (cred: any) => {
+        setFormData({
+            provider_name: cred.provider_name,
+            smtp_server: cred.smtp_server,
+            smtp_port: cred.smtp_port,
+            smtp_username: cred.smtp_username,
+            smtp_password: "", // No mostramos el password por seguridad al editar
+            sender_email: cred.sender_email,
+            sender_name: cred.sender_name || "Biosäni",
+            is_sandbox: cred.is_sandbox,
+            is_active: cred.is_active
+        });
+        setSelectedId(cred.id);
+        setShowForm(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleActivate = async (id: number) => {
@@ -163,8 +188,20 @@ export default function CredentialsPage() {
                     <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Credenciales de Correo</h2>
                     <p className="text-slate-500 mt-1">Administra los servidores SMTP para el envío de correos (Zepto, SendGrid, etc.)</p>
                 </div>
-                <Button onClick={() => setShowForm(!showForm)} className="shadow-lg shadow-primary/20">
-                    {showForm ? "Cerrar Formulario" : (
+                <Button onClick={() => {
+                    if (showForm) {
+                        setShowForm(false);
+                        setSelectedId(null);
+                        setFormData({
+                            provider_name: "", smtp_server: "", smtp_port: 587,
+                            smtp_username: "", smtp_password: "", sender_email: "",
+                            sender_name: "Biosäni", is_sandbox: true, is_active: false
+                        });
+                    } else {
+                        setShowForm(true);
+                    }
+                }} className="shadow-lg shadow-primary/20">
+                    {showForm ? "Cancelar" : (
                         <>
                             <Plus className="mr-2 h-4 w-4" />
                             Nueva Configuración
@@ -183,7 +220,7 @@ export default function CredentialsPage() {
                         <CardDescription>Ingresa los detalles técnicos del proveedor SMTP</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <Label>Proveedor (Ej: ZeptoMail, SMTP)</Label>
                                 <Input required value={formData.provider_name} onChange={e => setFormData({ ...formData, provider_name: e.target.value })} />
@@ -216,8 +253,10 @@ export default function CredentialsPage() {
                                 <input type="checkbox" id="active" checked={formData.is_active} onChange={e => setFormData({ ...formData, is_active: e.target.checked })} />
                                 <Label htmlFor="active">Activar inmediatamente (Desactivará la anterior)</Label>
                             </div>
-                            <div className="md:col-span-2 pt-4">
-                                <Button type="submit" className="w-full">Guardar Configuración</Button>
+                             <div className="md:col-span-2 pt-4">
+                                <Button type="submit" className="w-full">
+                                    {selectedId ? "Actualizar Configuración" : "Guardar Configuración"}
+                                </Button>
                             </div>
                         </form>
                     </CardContent>
@@ -265,6 +304,9 @@ export default function CredentialsPage() {
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-right space-x-2">
+                                     <Button size="icon" variant="ghost" onClick={() => handleEdit(c)} className="text-slate-400 hover:text-blue-600" title="Editar">
+                                        <Pencil className="h-4 w-4" />
+                                    </Button>
                                     <Button size="sm" variant="outline" onClick={() => handleTestPreview(c.id)} className="text-blue-600 border-blue-200 hover:bg-blue-50" title="Ver prueba HTML">
                                         Visor Prueba
                                     </Button>
