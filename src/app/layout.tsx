@@ -8,8 +8,8 @@ import LayoutWrapper from "@/components/layout/layout-wrapper";
 import { getSiteConfig } from "@/lib/config";
 
 const inter = Inter({ subsets: ["latin"] });
-export const revalidate = 3600; // Revalidar cada hora para SEO y performance
-// export const dynamic = 'force-dynamic'; // Eliminado para permitir ISR/Static
+// Forzamos renderizado dinámico para que el build no falle cuando la API no esté disponible
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getSiteConfig();
@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     const stableFavicon = `${faviconUrl}?v=1.0.4`;
 
     return {
-      metadataBase: new URL('http://localhost:3000'),
+      metadataBase: new URL(process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'https://tiendaenlineabiosani.com'),
       title: config.seo_title || config.site_name || "Biosäni.shop",
       description: config.seo_description || "Líderes en distribución de material dental y médico",
       keywords: config.seo_keywords || "dental, medico, materiales",

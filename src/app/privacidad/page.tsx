@@ -2,6 +2,8 @@ import { Metadata } from 'next';
 import { LegalDynamic } from '@/components/info/legal-dynamic';
 import { Shield, Building2, Database, Target, Share2, UserCheck, Cookie, Lock, RefreshCw, Mail } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
     title: 'Aviso de Privacidad | Biosäni',
     description: 'Aviso de privacidad de Depósito Médico y Dental Biosäni. Conoce cómo protegemos tus datos personales.',

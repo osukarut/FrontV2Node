@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: 'standalone', // Genera un servidor Node.js auto-contenido (Ideal para IIS)
+  // Aumenta el tiempo de espera a 5 minutos (300 segundos)
+  staticPageGenerationTimeout: 300,
   /* Prioridad SEO: Ignoramos el linting en build para acelerar el desarrollo */
   eslint: {
     ignoreDuringBuilds: true,

@@ -2,6 +2,8 @@ import { Metadata } from 'next';
 import { LegalDynamic } from '@/components/info/legal-dynamic';
 import { FileText, CheckCircle, ShoppingCart, User, CreditCard, Truck, RefreshCw, Scale, AlertTriangle, ShieldAlert } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
     title: 'Términos y Condiciones | Biosäni',
     description: 'Términos y condiciones de uso del sitio web de Depósito Médico y Dental Biosäni.',
