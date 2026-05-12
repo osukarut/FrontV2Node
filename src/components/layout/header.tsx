@@ -13,7 +13,7 @@ import { resolveImageUrl } from "@/components/ui/image-uploader";
 import { io } from "socket.io-client";
 
 export function Header() {
-  const { user, token, logout, initialize } = useAuthStore();
+  const { user, token, logout, initialize, hasPermission } = useAuthStore();
   const { siteName, logoUrl, fetchConfig } = useConfigStore();
   const { items: wishlistItems } = useWishlistStore();
 
@@ -24,6 +24,7 @@ export function Header() {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isNotifMenuOpen, setIsNotifMenuOpen] = useState(false);
   const [isLoadingNotifs, setIsLoadingNotifs] = useState(false);
+  const [hasNotifications, setHasNotifications] = useState(false);
 
   useEffect(() => {
     initialize();
@@ -34,6 +35,8 @@ export function Header() {
   useEffect(() => {
     if (!token || !user) return;
 
+    let socket: any;
+
     // 1. Carga inicial del contador
     const fetchUnread = async () => {
       try {
@@ -43,22 +46,23 @@ export function Header() {
         if (resCount.ok) {
           const data = await resCount.json();
           setUnreadCount(data.count);
+          setHasNotifications(data.has_notifications);
+
+          // Solo conectar WebSockets si tiene habilitadas las notificaciones
+          if (data.has_notifications) {
+            socket = io(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001");
+            socket.on('notification', (notifData: any) => {
+              setUnreadCount(prev => prev + 1);
+              setNotifications(prev => [notifData, ...prev.filter((n: any) => n.id !== notifData.id)].slice(0, 8));
+            });
+          }
         }
       } catch (error) { }
     };
     fetchUnread();
 
-    // 2. Conexión Socket.io para actualizaciones en tiempo real
-    const socket = io(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001");
-
-    socket.on('notification', (data) => {
-      // Incrementar contador y agregar a la lista local
-      setUnreadCount(prev => prev + 1);
-      setNotifications(prev => [data, ...prev.filter((n: any) => n.id !== data.id)].slice(0, 8));
-    });
-
     return () => {
-      socket.disconnect();
+      if (socket) socket.disconnect();
     };
   }, [token, user]);
 
@@ -102,14 +106,6 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/98 backdrop-blur shadow-sm transition-all">
       <div className="container mx-auto flex h-20 items-center justify-between px-4 lg:px-8">
         <div className="flex items-center gap-4">
-          {/* Menu Button (Mobile) */}
-          <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-md"
-          >
-            {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
-
           {/* Logo */}
           <Link href="/" className="transition-opacity hover:opacity-90 flex items-center h-full">
             {logoUrl ? (
@@ -172,7 +168,7 @@ export function Header() {
           </Link>
 
           {/* Notifications Bell */}
-          {user && (
+          {user && hasNotifications && (
             <div className="relative">
               <button
                 onClick={() => setIsNotifMenuOpen(!isNotifMenuOpen)}
@@ -258,7 +254,7 @@ export function Header() {
                       <Package className="h-4 w-4 text-emerald-500" />
                       Mis Pedidos
                     </Link>
-                    {(user.role === 'admin' || user.role === 'webmaster') && (
+                    {hasPermission('dashboard:view') && (
                       <Link href="/admin" prefetch={false} onClick={() => setIsUserMenuOpen(false)} className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-slate-50 text-slate-700 transition">
                         <LayoutDashboard className="h-4 w-4 text-blue-500" />
                         Panel Admin
@@ -319,72 +315,6 @@ export function Header() {
         </div>
       )}
 
-      {/* Mobile Navigation Menu Drawer */}
-      <div className={`
-        md:hidden fixed inset-0 top-[79px] bg-slate-900/60 transition-opacity duration-300 z-40
-        ${isMobileMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}
-      `} onClick={() => setIsMobileMenuOpen(false)}>
-        <nav
-          className={`h-full w-[300px] bg-white shadow-[25px_0_50px_-12px_rgba(0,0,0,0.5)] transform transition-transform duration-300 ease-out flex flex-col p-6 space-y-4 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
-          onClick={e => e.stopPropagation()}
-        >
-          <div className="flex items-center justify-between border-b pb-4 mb-2">
-            <span className="text-xl font-black text-primary tracking-tight">{siteName}</span>
-            <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-slate-100 rounded-full text-slate-600">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-          <Link href="/shop" onClick={() => setIsMobileMenuOpen(false)} className="text-lg font-bold text-slate-900 hover:text-primary transition-colors">Tienda</Link>
-          <Link href="/categorias/dental" onClick={() => setIsMobileMenuOpen(false)} className="text-md font-bold text-slate-800 hover:text-primary transition-colors pl-2">Dental</Link>
-          <Link href="/categorias/medico" onClick={() => setIsMobileMenuOpen(false)} className="text-md font-bold text-slate-800 hover:text-primary transition-colors pl-2">Médico</Link>
-          <Link href="/ofertas" onClick={() => setIsMobileMenuOpen(false)} className="text-md font-bold text-orange-600 hover:text-orange-700 transition-colors pl-2">Ofertas 🔥</Link>
-          <Link href="/nosotros" onClick={() => setIsMobileMenuOpen(false)} className="text-md font-bold text-slate-800 hover:text-primary transition-colors pl-2">Nosotros</Link>
-          <div className="pt-6 border-t flex flex-col gap-4 mt-auto">
-            <Link href="/wishlist" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 text-md font-bold text-slate-800 hover:text-pink-600 transition-colors">
-              <div className="w-8 h-8 rounded-lg bg-pink-50 flex items-center justify-center relative">
-                <Heart className="h-4 w-4 text-pink-500" />
-                {wishlistItems.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-pink-600 border-2 border-white"></span>
-                )}
-              </div>
-              Mis Favoritos
-              {wishlistItems.length > 0 && (
-                <span className="ml-auto bg-pink-100 text-pink-600 px-2 py-0.5 rounded-full text-xs font-black">
-                  {wishlistItems.length}
-                </span>
-              )}
-            </Link>
-            {user && (
-              <Link href="/profile?tab=notifications" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 text-md font-bold text-slate-800 hover:text-amber-600 transition-colors relative">
-                <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
-                  <Bell className="h-4 w-4 text-amber-500" />
-                </div>
-                Notificaciones
-                {unreadCount > 0 && <span className="absolute left-6 top-0 w-3 h-3 rounded-full bg-red-500 border-2 border-white"></span>}
-              </Link>
-            )}
-            {!user ? (
-              <div className="flex flex-col gap-2 pt-4">
-                <Button asChild variant="outline" className="w-full justify-start h-12 rounded-xl text-slate-900 font-bold border-slate-200">
-                  <Link href="/login" onClick={() => setIsMobileMenuOpen(false)}>Ingresar</Link>
-                </Button>
-                <Button asChild className="w-full justify-start h-12 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/20">
-                  <Link href="/register" onClick={() => setIsMobileMenuOpen(false)}>Crear cuenta</Link>
-                </Button>
-              </div>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={() => { logout(); setIsMobileMenuOpen(false); }}
-                className="w-full justify-start h-12 rounded-xl text-red-600 font-bold border-red-100 hover:bg-red-50"
-              >
-                <LogOut className="mr-3 h-4 w-4" />
-                Cerrar Sesión
-              </Button>
-            )}
-          </div>
-        </nav>
-      </div>
     </header>
   );
 }

@@ -10,7 +10,7 @@ import { useConfigStore } from '@/store/config-store';
 import { useWishlistStore } from "@/store/wishlist-store";
 
 export function HeaderAthena() {
-    const { user, token, logout, initialize } = useAuthStore();
+    const { user, token, logout, initialize, hasPermission } = useAuthStore();
     const { siteName, fetchConfig } = useConfigStore();
     const { items: wishlistItems } = useWishlistStore();
 
@@ -18,6 +18,7 @@ export function HeaderAthena() {
     const [notifications, setNotifications] = useState<any[]>([]);
     const [unreadCount, setUnreadCount] = useState<number>(0);
     const [isLoadingNotifs, setIsLoadingNotifs] = useState(false);
+    const [hasNotifications, setHasNotifications] = useState(false);
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
     useEffect(() => {
@@ -36,6 +37,7 @@ export function HeaderAthena() {
                 if (resCount.ok) {
                     const data = await resCount.json();
                     setUnreadCount(data.count);
+                    setHasNotifications(data.has_notifications);
                 }
             } catch (error) { }
         };
@@ -117,7 +119,7 @@ export function HeaderAthena() {
                     </Link>
 
                     {/* Notifications Athena */}
-                    {user && (
+                    {user && hasNotifications && (
                         <div className="relative">
                             <button onClick={() => setIsNotifMenuOpen(!isNotifMenuOpen)} className="text-slate-900 hover:text-pink-600 transition-colors relative">
                                 <Bell className="h-5 w-5" />
@@ -176,7 +178,7 @@ export function HeaderAthena() {
                                         <Link href="/profile?tab=orders" className="flex items-center gap-3 p-3 text-[10px] font-black uppercase tracking-widest hover:bg-pink-50 transition-colors">
                                             <Package className="h-4 w-4" /> Orders
                                         </Link>
-                                        {(user.role === 'admin' || user.role === 'webmaster') && (
+                                        {hasPermission('dashboard:view') && (
                                             <Link href="/admin" className="flex items-center gap-3 p-3 text-[10px] font-black uppercase tracking-widest hover:bg-slate-900 hover:text-white transition-colors">
                                                 <LayoutDashboard className="h-4 w-4 text-emerald-400" /> Admin
                                             </Link>

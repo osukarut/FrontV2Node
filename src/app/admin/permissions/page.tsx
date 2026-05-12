@@ -39,7 +39,7 @@ export default function PermissionsPage() {
     const { toast } = useToast();
     const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
     const [roles, setRoles] = useState<Role[]>([]);
-    const [selectedRole, setSelectedRole] = useState('admin');
+    const [selectedRole, setSelectedRole] = useState<number | ''>('');
     const [rolePermissions, setRolePermissions] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -73,9 +73,10 @@ export default function PermissionsPage() {
             if (res.ok) {
                 const data = await res.json();
                 setRoles(data);
-                // Si el rol seleccionado no existe en la nueva lista, volver a admin
-                if (!data.find((r: Role) => r.name === selectedRole)) {
-                    setSelectedRole('admin');
+                // Si no hay selecciÃ³n, poner el primero (admin)
+                if (selectedRole === '' && data.length > 0) {
+                    const adminRole = data.find((r: Role) => r.name === 'admin');
+                    setSelectedRole(adminRole ? adminRole.id : data[0].id);
                 }
             }
         } catch (error) {
@@ -100,10 +101,10 @@ export default function PermissionsPage() {
         }
     };
 
-    const fetchRolePermissions = async (role: string) => {
+    const fetchRolePermissions = async (roleId: number) => {
         if (!token) return;
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles/${role}/permissions`, {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/roles/${roleId}/permissions`, {
                 headers: { "Authorization": `Bearer ${token}` }
             });
             if (res.ok) {
@@ -226,20 +227,20 @@ export default function PermissionsPage() {
                     <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg pr-2">
                         <select 
                             value={selectedRole}
-                            onChange={(e) => setSelectedRole(e.target.value)}
+                            onChange={(e) => setSelectedRole(Number(e.target.value))}
                             className="bg-transparent px-4 py-2 text-sm font-medium focus:outline-none"
                         >
                             {roles.map(role => (
-                                <option key={role.name} value={role.name}>{role.display_name} {!role.is_active && '(Inactivo)'}</option>
+                                <option key={role.id} value={role.id}>{role.display_name} {!role.is_active && '(Inactivo)'}</option>
                             ))}
                         </select>
-                        {user?.role === 'webmaster' && selectedRole !== 'webmaster' && (
+                        {user?.role === 'webmaster' && roles.find(r => r.id === selectedRole)?.name !== 'webmaster' && (
                             <Button 
                                 variant="ghost" 
                                 size="sm" 
                                 className="h-8 w-8 p-0"
                                 onClick={() => {
-                                    setEditingRole(roles.find(r => r.name === selectedRole) || null);
+                                    setEditingRole(roles.find(r => r.id === selectedRole) || null);
                                     setIsEditModalOpen(true);
                                 }}
                             >
@@ -350,7 +351,7 @@ export default function PermissionsPage() {
                 </DialogContent>
             </Dialog>
 
-            {selectedRole === 'webmaster' && (
+            {roles.find(r => r.id === selectedRole)?.name === 'webmaster' && (
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3 text-amber-800 text-sm">
                     <Lock className="h-5 w-5 flex-shrink-0" />
                     <p><strong>Atención:</strong> El rol Webmaster suele tener todos los permisos habilitados por defecto en el código como medida de recuperación. Modificar este rol debe hacerse con precaución.</p>

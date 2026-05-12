@@ -2,11 +2,11 @@
 
 import { useCart } from "@/context/cart-context";
 import { useAuthStore } from "@/store/auth-store";
+import { useConfigStore } from "@/store/config-store";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ShoppingBag, CreditCard, Truck, Loader2, ShieldCheck, Building2 } from "lucide-react";
+import { ShoppingBag, CreditCard, Truck, Loader2, ShieldCheck, Building2, Tag, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -51,11 +51,16 @@ const STATES = [
 ];
 
 export default function CheckoutPage() {
-    const { items, cartTotal: total, cartSubtotal, cartDiscounts, clearCart } = useCart();
+    const { items, cartTotal: total, cartSubtotal, cartDiscounts, clearCart, applyCoupon, removeCoupon, coupon } = useCart();
     const { token, user, isSmtpActive } = useAuthStore();
+    const { enableCoupons, taxRate } = useConfigStore();
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [isClient, setIsClient] = useState(false);
+
+    // Coupons
+    const [couponCode, setCouponCode] = useState('');
+    const [validatingCoupon, setValidatingCoupon] = useState(false);
 
     useEffect(() => {
         setIsClient(true);
@@ -88,7 +93,7 @@ export default function CheckoutPage() {
     const [isTiendaModalOpen, setIsTiendaModalOpen] = useState(false);
     const [shippingCost, setShippingCost] = useState(0);
     const [shippingReason, setShippingReason] = useState("");
-    const [saveNewAddress, setSaveNewAddress] = useState(true);
+    const [saveNewAddress, setSaveNewAddress] = useState(false);
 
     const [paymentConfig, setPaymentConfig] = useState<{
         mercadopago: { is_active: boolean; public_key: string | null; is_sandbox: boolean };
@@ -177,6 +182,31 @@ export default function CheckoutPage() {
         fetchQuote();
     }, [selectedAddressId, shippingData.zip_code, cartSubtotal, addresses]);
 
+    const validateCoupon = async () => {
+        if (!couponCode) return;
+        setValidatingCoupon(true);
+        try {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/coupons/validate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: couponCode, cart_total: cartSubtotal })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                applyCoupon(data);
+                toast.success(`Cupón aplicado: ${data.code}`);
+                setCouponCode('');
+            } else {
+                const error = await res.json();
+                toast.error(error.detail || "Error al validar cupón");
+            }
+        } catch (e) {
+            toast.error("Error de conexión al validar cupón");
+        } finally {
+            setValidatingCoupon(false);
+        }
+    };
+
     const handleCheckout = async (paymentMethod: "MercadoPago" | "Tienda" = "MercadoPago", pickupInStore: boolean = false) => {
         if (loading) return; // Protección extra
         setLoading(true);
@@ -207,8 +237,9 @@ export default function CheckoutPage() {
 
         if (!pickupInStore) {
             if (selectedAddressId === "new") {
-                if (!shippingData.full_name || !shippingData.street || !shippingData.ext_number || !shippingData.neighborhood || !shippingData.city || !shippingData.zip_code || !shippingData.phone) {
+                if (!shippingData.full_name || !shippingData.street || !shippingData.ext_number || !shippingData.neighborhood || !shippingData.city || !shippingData.state || !shippingData.zip_code || !shippingData.phone) {
                     toast.error("Por favor completa todos los campos obligatorios (*) para el envío");
+                    setLoading(false);
                     return;
                 }
                 if (saveNewAddress) {
@@ -254,6 +285,7 @@ export default function CheckoutPage() {
                 const addr = addresses.find(a => a.id.toString() === selectedAddressId);
                 if (!addr) {
                     toast.error("Dirección seleccionada inválida");
+                    setLoading(false);
                     return;
                 }
                 const formatAddr = (a: any) => `${a.full_name} - ${a.address} #${a.ext_number}${a.int_number ? ' Int.' + a.int_number : ''}, Col. ${a.neighborhood}, ${a.city}, ${a.state} CP: ${a.zip}. Tel: ${a.phone}`;
@@ -269,7 +301,8 @@ export default function CheckoutPage() {
             const sale_data = {
                 items: items.map(item => {
                     const basePrice = item.is_offer && item.offer_price ? item.offer_price : item.price;
-                    const finalPrice = item.has_iva ? basePrice * 1.16 : basePrice;
+                    const taxMultiplier = 1 + (taxRate / 100);
+                    const finalPrice = item.has_iva ? basePrice * taxMultiplier : basePrice;
                     return {
                         product_id: item.id,
                         quantity: item.quantity,
@@ -277,9 +310,10 @@ export default function CheckoutPage() {
                     }
                 }),
                 shipping_address: finalShippingDetails,
+                shipping_city: selectedAddr?.city || "",
                 shipping_state: selectedAddr?.state || "",
                 shipping_neighborhood: selectedAddr?.neighborhood || "",
-                shipping_zip_code: selectedAddr?.zip || selectedAddr?.zip_code || "",
+                shipping_zip: selectedAddr?.zip || selectedAddr?.zip_code || "",
                 notes: notes,
                 payment_method: paymentMethod,
                 shipping_status: pickupInStore ? "pickup" : "pending"
@@ -304,6 +338,10 @@ export default function CheckoutPage() {
             // Redirigir a Mercado Pago usando el modo de REDIRECCIÓN DIRECTA (Checkout Pro)
             if (data.init_point) {
                 toast.success("Redirigiendo a pasarela de pago segura de Mercado Pago...");
+                
+                // Vaciamos el carrito ANTES de salir de la página
+                // Así, si el cliente da "Atrás" desde MP, su carrito estará vacío y no duplicará la compra.
+                clearCart();
                 
                 // Opción A: Abrir en la misma pestaña (Recomendado para evitar bloqueadores de popups)
                 window.location.href = data.init_point;
@@ -331,285 +369,331 @@ export default function CheckoutPage() {
                 src="https://sdk.mercadopago.com/js/v2"
                 strategy="afterInteractive"
             />
-            <div className="container mx-auto px-4 py-12 max-w-6xl">
-                <h1 className="text-4xl font-extrabold text-slate-900 mb-8 tracking-tight flex items-center gap-3">
-                    <ShoppingBag className="h-10 w-10 text-primary" />
-                    Finalizar Compra
-                </h1>
+            {/* Split layout: left form, right summary sticky */}
+            <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+                
+                {/* Left Column - Forms */}
+                <div className="flex-1 bg-white pt-8 pb-24 px-4 sm:px-6 lg:px-16 xl:px-24">
+                    <div className="max-w-2xl ml-auto">
+                        <div className="mb-10 flex items-center justify-between border-b border-slate-100 pb-6">
+                            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+                                <ShoppingBag className="h-8 w-8 text-primary" />
+                                Finalizar Compra
+                            </h1>
+                        </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                    <div className="lg:col-span-2 space-y-8">
-                        {/* Sección de Envío */}
-                        <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-3xl overflow-hidden">
-                            <CardHeader className="bg-slate-50 border-b border-slate-100">
-                                <CardTitle className="flex items-center gap-2 text-xl">
-                                    <Truck className="h-6 w-6 text-primary" />
-                                    Dirección de Envío
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-8 space-y-6">
-                                {addresses.length > 0 && (
-                                    <div className="space-y-4">
-                                        <Label className="text-base font-bold text-slate-800">Selecciona una dirección guardada:</Label>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            {addresses.map(addr => (
-                                                <div
-                                                    key={addr.id}
-                                                    onClick={() => setSelectedAddressId(addr.id.toString())}
-                                                    className={`p-4 border rounded-xl cursor-pointer transition-all ${selectedAddressId === addr.id.toString() ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'hover:border-slate-300'}`}
-                                                >
-                                                    <div className="flex justify-between items-center mb-1">
-                                                        <h4 className="font-bold text-slate-800">{addr.full_name} <span className="text-xs font-normal text-slate-400">({addr.name || addr.label})</span></h4>
-                                                        {addr.is_default && <span className="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full font-bold">Predetermada</span>}
-                                                    </div>
-                                                    <p className="text-sm text-slate-500 line-clamp-1">{addr.address || addr.street} #{addr.ext_number}</p>
-                                                    <p className="text-xs text-slate-400 capitalize">{addr.neighborhood}, {addr.city}, {addr.state} CP: {addr.zip || addr.zip_code}</p>
-                                                </div>
-                                            ))}
-                                            <div
-                                                onClick={() => setSelectedAddressId("new")}
-                                                className={`p-4 border rounded-xl cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${selectedAddressId === "new" ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'hover:border-slate-300 border-dashed text-slate-500'}`}
-                                            >
-                                                <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center">
-                                                    <span className="text-lg font-bold">+</span>
-                                                </div>
-                                                <span className="text-sm font-medium">Agregar nueva dirección</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {(selectedAddressId === "new" || addresses.length === 0) && (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-slate-100">
-                                        <div className="space-y-2">
-                                            <Label>Etiqueta (Ej. Casa, Trabajo)</Label>
-                                            <Input
-                                                placeholder="Casa"
-                                                value={shippingData.label}
-                                                onChange={e => setShippingData({ ...shippingData, label: e.target.value })}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Nombre Completo de quien recibe *</Label>
-                                            <Input
-                                                placeholder="Juan Pérez"
-                                                value={shippingData.full_name}
-                                                onChange={e => setShippingData({ ...shippingData, full_name: e.target.value })}
-                                            />
-                                        </div>
-                                        <div className="space-y-2 md:col-span-2">
-                                            <Label>Calle *</Label>
-                                            <Input
-                                                placeholder="Av. Juárez"
-                                                value={shippingData.street}
-                                                onChange={e => setShippingData({ ...shippingData, street: e.target.value })}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Núm. Exterior *</Label>
-                                            <Input
-                                                placeholder="123"
-                                                value={shippingData.ext_number}
-                                                onChange={e => setShippingData({ ...shippingData, ext_number: e.target.value })}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Núm. Interior (Opcional)</Label>
-                                            <Input
-                                                placeholder="4B"
-                                                value={shippingData.int_number}
-                                                onChange={e => setShippingData({ ...shippingData, int_number: e.target.value })}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Colonia / Barrio *</Label>
-                                            <Input
-                                                placeholder="Centro"
-                                                value={shippingData.neighborhood}
-                                                onChange={e => setShippingData({ ...shippingData, neighborhood: e.target.value })}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Ciudad / Municipio *</Label>
-                                            <Input
-                                                placeholder="Ciudad o Municipio"
-                                                value={shippingData.city}
-                                                onChange={e => setShippingData({ ...shippingData, city: e.target.value })}
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Estado *</Label>
-                                            <select
-                                                className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                                value={shippingData.state}
-                                                onChange={e => setShippingData({ ...shippingData, state: e.target.value })}
-                                            >
-                                                {STATES.map(s => (
-                                                    <option key={s.value} value={s.value} disabled={s.value === ""}>{s.label}</option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>Código Postal *</Label>
-                                            <Input
-                                                placeholder="12345"
-                                                value={shippingData.zip_code}
-                                                onChange={e => setShippingData({ ...shippingData, zip_code: e.target.value })}
-                                            />
-                                                 <div className="space-y-2 md:col-span-2 flex items-center gap-3 pt-2">
-                                            <input
-                                                type="checkbox"
-                                                id="save_addr"
-                                                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                                                checked={saveNewAddress}
-                                                onChange={e => setSaveNewAddress(e.target.checked)}
-                                            />
-                                            <label htmlFor="save_addr" className="text-sm font-medium text-slate-700 cursor-pointer">
-                                                Guardar esta dirección en mi cuenta para futuras compras
-                                            </label>
-                                        </div>
-                                        </div>
-                                        <div className="space-y-2 md:col-span-2">
-                                            <Label>Teléfono de contacto *</Label>
-                                            <Input
-                                                placeholder="55 1234 5678"
-                                                value={shippingData.phone}
-                                                onChange={e => setShippingData({ ...shippingData, phone: e.target.value })}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div className="space-y-2 pt-6 border-t border-slate-100">
-                                    <Label>Notas Adicionales de Entrega (Opcional)</Label>
-                                    <textarea
-                                        className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                        placeholder="Entregar en recepción, dejar con el guardia..."
-                                        value={notes}
-                                        onChange={e => setNotes(e.target.value)}
-                                    />
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Resumen de Items */}
-                        <Card className="border-none shadow-xl shadow-slate-100/50 rounded-3xl overflow-hidden">
-                            <CardHeader className="bg-slate-50 border-b border-slate-100">
-                                <CardTitle className="text-xl">Tu Carrito ({items.length})</CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-0">
-                                {items.map((item) => (
-                                    <div key={item.id} className="flex items-center justify-between p-6 border-b border-slate-50 last:border-0 hover:bg-slate-50/50 transition-colors">
-                                        <div className="flex items-center gap-4">
-                                            <div className="h-16 w-16 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0">
-                                                <SmartProductImage
-                                                    imageUrl={item.image_url}
-                                                    alt={item.name}
-                                                    className="object-cover h-full w-full"
-                                                />
-                                            </div>
-                                            <div>
-                                                <h3 className="font-bold text-slate-800">{item.name}</h3>
-                                                <p className="text-sm text-slate-500">Cantidad: {item.quantity}</p>
-                                            </div>
-                                        </div>
-                                        <div className="text-right">
-                                            <p className="font-bold text-slate-900">
-                                                ${((item.has_iva ? (item.is_offer && item.offer_price ? item.offer_price : item.price) * 1.16 : (item.is_offer && item.offer_price ? item.offer_price : item.price)) * item.quantity).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                                            </p>
-                                            {item.is_offer && item.offer_price ? (
-                                                <p className="text-[10px] text-green-600 font-mono flex flex-col items-end">
-                                                    <span>${(item.has_iva ? item.offer_price * 1.16 : item.offer_price).toLocaleString('en-US', { minimumFractionDigits: 2 })} c/u</span>
-                                                    <span className="line-through text-slate-400">${(item.has_iva ? item.price * 1.16 : item.price).toLocaleString('en-US', { minimumFractionDigits: 2 })} c/u</span>
-                                                </p>
-                                            ) : (
-                                                <p className="text-[10px] text-slate-400 font-mono italic">
-                                                    ${(item.has_iva ? item.price * 1.16 : item.price).toLocaleString('en-US', { minimumFractionDigits: 2 })} c/u
-                                                    {item.has_iva && <span className="block not-italic">(Inc. IVA)</span>}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    <div className="space-y-8">
-                        <Card className="border-none shadow-2xl shadow-primary/10 rounded-3xl overflow-hidden bg-slate-900 text-white">
-                            <CardHeader>
-                                <CardTitle className="text-2xl">Total a Pagar</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="flex justify-between text-slate-400">
-                                    <span>Subtotal</span>
-                                    <span>${cartSubtotal.toLocaleString()}</span>
-                                </div>
-                                {cartDiscounts > 0 && (
-                                    <div className="flex justify-between text-green-400">
-                                        <span>Descuentos</span>
-                                        <span className="font-bold">-${cartDiscounts.toLocaleString()}</span>
-                                    </div>
-                                )}
-                                <div className="flex justify-between text-slate-400">
-                                    <div className="flex flex-col">
-                                        <span>Envío</span>
-                                        {shippingReason && <span className="text-[10px] text-slate-500">{shippingReason}</span>}
-                                    </div>
-                                    <span className={shippingCost === 0 ? "text-green-400 font-bold" : "text-white font-bold"}>
-                                        {shippingCost === 0 ? "GRATIS" : `$${shippingCost.toLocaleString()}`}
-                                    </span>
-                                </div>
-                                <div className="pt-4 border-t border-white/10 flex justify-between items-end">
-                                    <span className="text-lg font-medium text-slate-300">Total</span>
-                                    <span className="text-4xl font-black text-white">${(total + shippingCost).toLocaleString()}</span>
-                                </div>
-                            </CardContent>
-                            <CardFooter className="p-6 flex flex-col gap-3">
-                                {paymentConfig?.mercadopago?.is_active && (
-                                    <Button
-                                        className="w-full h-14 bg-[#009EE3] text-white hover:bg-[#008DD0] font-bold text-lg rounded-2xl transition-all active:scale-95"
-                                        onClick={() => handleCheckout("MercadoPago")}
-                                        disabled={loading}
-                                    >
-                                        {loading ? <Loader2 className="animate-spin h-6 w-6" /> : (
-                                            <>
-                                                <CreditCard className="mr-2 h-5 w-5" />
-                                                Pagar con Mercado Pago
-                                            </>
-                                        )}
-                                    </Button>
-                                )}
-                                
-                                {paymentConfig?.mercadopago?.is_active && paymentConfig?.tienda?.is_active && (
-                                    <span className="text-center text-xs text-slate-400 font-medium">O si lo prefieres:</span>
-                                )}
-
-                                {paymentConfig?.tienda?.is_active && (
-                                    <Button
-                                        className="w-full h-14 bg-slate-800 text-white hover:bg-slate-700 font-bold text-lg rounded-2xl transition-all active:scale-95 border-2 border-slate-700"
-                                        onClick={() => setIsTiendaModalOpen(true)}
-                                        disabled={loading}
-                                    >
-                                        {loading && <Loader2 className="animate-spin h-6 w-6 mr-2" />}
-                                        {!loading && <Building2 className="mr-2 h-5 w-5" />}
-                                        Pagar en Tienda / Transferir
-                                    </Button>
-                                )}
-                            </CardFooter>
-                        </Card>
-
-                        <div className="p-6 bg-slate-100 rounded-3xl border border-slate-200">
-                            <div className="flex items-start gap-3">
-                                <ShieldCheck className="h-6 w-6 text-green-600 flex-shrink-0" />
+                        {/* Customer Info (Account) - Premium subtle display */}
+                        <div className="mb-10">
+                            <h2 className="text-lg font-bold text-slate-900 mb-4">Información de Contacto</h2>
+                            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between">
                                 <div>
-                                    <h4 className="font-bold text-slate-800 text-sm">Pago Seguro Estilo Sandbox</h4>
-                                    <p className="text-xs text-slate-500 mt-1">
-                                        Si eliges Mercado Pago, tus datos están protegidos. Esta transacción se procesa a través de los servidores seguros de Mercado Pago. Si decides "Pagar en Tienda", generaremos una referencia de pago.
-                                    </p>
+                                    <p className="text-sm font-medium text-slate-800">{user?.full_name || "Cliente"}</p>
+                                    <p className="text-sm text-slate-500">{user?.email || "Correo"}</p>
                                 </div>
                             </div>
+                        </div>
+
+                        {/* Shipping Form - Redesigned */}
+                        <div className="space-y-6">
+                            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <Truck className="h-5 w-5 text-primary" />
+                                Dirección de Envío
+                            </h2>
+                            {addresses.length > 0 && (
+                                <div className="space-y-3">
+                                    <Label className="text-sm font-medium text-slate-600">Mis direcciones guardadas</Label>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {addresses.map(addr => (
+                                            <div
+                                                key={addr.id}
+                                                onClick={() => setSelectedAddressId(addr.id.toString())}
+                                                className={`p-4 border rounded-2xl cursor-pointer transition-all ${selectedAddressId === addr.id.toString() ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'hover:border-slate-300'}`}
+                                            >
+                                                <div className="flex justify-between items-center mb-1">
+                                                    <h4 className="font-bold text-slate-800 text-sm">{addr.full_name}</h4>
+                                                    {addr.is_default && <span className="text-[9px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">Predetermada</span>}
+                                                </div>
+                                                <p className="text-xs text-slate-500 line-clamp-1">{addr.address || addr.street} #{addr.ext_number}</p>
+                                                <p className="text-xs text-slate-400 capitalize">{addr.neighborhood}, {addr.city}</p>
+                                            </div>
+                                        ))}
+                                        <div
+                                            onClick={() => setSelectedAddressId("new")}
+                                            className={`p-4 border rounded-2xl cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${selectedAddressId === "new" ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'hover:border-slate-300 border-dashed text-slate-500 bg-slate-50/50'}`}
+                                        >
+                                            <div className="h-8 w-8 rounded-full bg-white shadow-sm flex items-center justify-center border border-slate-200">
+                                                <span className="text-lg font-medium text-slate-400">+</span>
+                                            </div>
+                                            <span className="text-xs font-medium">Nueva dirección</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {(selectedAddressId === "new" || addresses.length === 0) && (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5 pt-4">
+                                    <div className="space-y-1.5 sm:col-span-2">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Nombre Completo de quien recibe *</Label>
+                                        <Input
+                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            placeholder="Juan Pérez"
+                                            value={shippingData.full_name}
+                                            onChange={e => setShippingData({ ...shippingData, full_name: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5 sm:col-span-2">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Calle *</Label>
+                                        <Input
+                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            placeholder="Av. Juárez"
+                                            value={shippingData.street}
+                                            onChange={e => setShippingData({ ...shippingData, street: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Núm. Ext *</Label>
+                                        <Input
+                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            placeholder="123"
+                                            value={shippingData.ext_number}
+                                            onChange={e => setShippingData({ ...shippingData, ext_number: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Núm. Int (Opcional)</Label>
+                                        <Input
+                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            placeholder="4B"
+                                            value={shippingData.int_number}
+                                            onChange={e => setShippingData({ ...shippingData, int_number: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5 sm:col-span-2">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Colonia / Barrio *</Label>
+                                        <Input
+                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            placeholder="Centro"
+                                            value={shippingData.neighborhood}
+                                            onChange={e => setShippingData({ ...shippingData, neighborhood: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Código Postal *</Label>
+                                        <Input
+                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20 font-mono text-sm"
+                                            placeholder="12345"
+                                            value={shippingData.zip_code}
+                                            onChange={e => setShippingData({ ...shippingData, zip_code: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Ciudad / Municipio *</Label>
+                                        <Input
+                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            placeholder="Ciudad"
+                                            value={shippingData.city}
+                                            onChange={e => setShippingData({ ...shippingData, city: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5 sm:col-span-2">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Estado *</Label>
+                                        <select
+                                            className="w-full h-12 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                                            value={shippingData.state}
+                                            onChange={e => setShippingData({ ...shippingData, state: e.target.value })}
+                                        >
+                                            {STATES.map(s => (
+                                                <option key={s.value} value={s.value} disabled={s.value === ""}>{s.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Teléfono *</Label>
+                                        <Input
+                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            placeholder="55 1234 5678"
+                                            value={shippingData.phone}
+                                            onChange={e => setShippingData({ ...shippingData, phone: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Etiqueta (Ej. Casa)</Label>
+                                        <Input
+                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            placeholder="Casa"
+                                            value={shippingData.label}
+                                            onChange={e => setShippingData({ ...shippingData, label: e.target.value })}
+                                        />
+                                    </div>
+
+                                    <div className="sm:col-span-2 flex items-center gap-3 pt-2 pb-2 bg-blue-50/50 p-4 rounded-xl border border-blue-100 mt-2">
+                                        <input
+                                            type="checkbox"
+                                            id="save_addr"
+                                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                            checked={saveNewAddress}
+                                            onChange={e => setSaveNewAddress(e.target.checked)}
+                                        />
+                                        <label htmlFor="save_addr" className="text-sm font-medium text-slate-700 cursor-pointer select-none">
+                                            Guardar esta dirección de forma segura para compras futuras
+                                        </label>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="space-y-1.5 pt-4">
+                                <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Notas Adicionales de Entrega</Label>
+                                <textarea
+                                    className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 resize-none transition-all"
+                                    placeholder="Ej. Entregar en recepción, dejar con el guardia..."
+                                    value={notes}
+                                    onChange={e => setNotes(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                {/* Right Column - Summary & Payment */}
+                <div className="w-full lg:w-[45%] xl:w-[40%] bg-slate-50/80 border-l border-slate-200 pt-8 pb-24 px-4 sm:px-6 lg:px-12 xl:px-16 shadow-inner">
+                    <div className="max-w-md mr-auto space-y-8 sticky top-8">
+                        
+                        {/* Cart Items (Miniaturized) */}
+                        <div className="space-y-4">
+                            {items.map((item) => (
+                                <div key={item.id} className="flex gap-4 items-center">
+                                    <div className="relative h-16 w-16 bg-white border border-slate-200 rounded-xl overflow-hidden flex-shrink-0 shadow-sm">
+                                        <SmartProductImage
+                                            imageUrl={item.image_url}
+                                            alt={item.name}
+                                            className="object-cover h-full w-full"
+                                        />
+                                        <span className="absolute -top-2 -right-2 bg-slate-500 text-white text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full border-2 border-white shadow-sm z-10">
+                                            {item.quantity}
+                                        </span>
+                                    </div>
+                                    <div className="flex-1">
+                                        <h3 className="font-semibold text-slate-800 text-sm leading-tight">{item.name}</h3>
+                                        <p className="text-[11px] text-slate-500 mt-0.5 capitalize">
+                                            {item.is_offer ? "Oferta Especial" : "Regular"}
+                                        </p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="font-bold text-slate-900 text-sm">
+                                            ${((item.has_iva ? (item.is_offer && item.offer_price ? item.offer_price : item.price) * (1 + (taxRate / 100)) : (item.is_offer && item.offer_price ? item.offer_price : item.price)) * item.quantity).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Coupon Engine */}
+                        {enableCoupons && (
+                            <div className="pt-4 border-t border-slate-200">
+                                {coupon ? (
+                                    <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                                        <div className="flex items-center gap-2">
+                                            <div className="bg-emerald-100 p-1.5 rounded-md text-emerald-600"><Tag className="h-4 w-4"/></div>
+                                            <div>
+                                                <p className="text-xs font-bold text-emerald-800 uppercase tracking-widest">{coupon.code}</p>
+                                                <p className="text-[10px] text-emerald-600">Cupón aplicado correctamente</p>
+                                            </div>
+                                        </div>
+                                        <button onClick={removeCoupon} className="p-1 hover:bg-emerald-200 rounded-full text-emerald-700 transition-colors">
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex gap-2">
+                                        <Input 
+                                            placeholder="¿Tienes un código de descuento?"
+                                            className="uppercase font-mono tracking-widest"
+                                            value={couponCode}
+                                            onChange={e => setCouponCode(e.target.value.toUpperCase())}
+                                        />
+                                        <Button variant="secondary" onClick={validateCoupon} disabled={!couponCode || validatingCoupon}>
+                                            {validatingCoupon ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Aplicar'}
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Order Calculation */}
+                        <div className="space-y-3 pt-6 border-t border-slate-200 text-sm">
+                            <div className="flex justify-between text-slate-600">
+                                <span>Subtotal</span>
+                                <span className="font-medium text-slate-800">${cartSubtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                            </div>
+                            {cartDiscounts > 0 && (
+                                <div className="flex justify-between text-emerald-600 font-medium">
+                                    <span>Descuentos</span>
+                                    <span>-${cartDiscounts.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                </div>
+                            )}
+                            <div className="flex justify-between text-slate-600 items-center">
+                                <div className="flex flex-col">
+                                    <span>Envío</span>
+                                    {shippingReason && <span className="text-[10px] text-slate-400 leading-tight">{shippingReason}</span>}
+                                </div>
+                                <span className={shippingCost === 0 ? "text-emerald-600 font-bold" : "font-medium text-slate-800"}>
+                                    {shippingCost === 0 ? "Calculado en el checkout" : `$${shippingCost.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+                                </span>
+                            </div>
+                            <div className="flex justify-between items-end pt-4 border-t border-slate-200">
+                                <span className="text-base font-bold text-slate-800">Total</span>
+                                <div className="text-right">
+                                    <span className="text-xs text-slate-500 mr-1">MXN</span>
+                                    <span className="text-3xl font-black text-slate-900">${(total + shippingCost).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Payment Actions */}
+                        <div className="space-y-4 pt-6">
+                            {paymentConfig?.mercadopago?.is_active && (
+                                <Button
+                                    className="w-full h-14 bg-[#009EE3] text-white hover:bg-[#008DD0] shadow-lg shadow-[#009EE3]/20 font-bold text-lg rounded-xl transition-all active:scale-[0.98]"
+                                    onClick={() => handleCheckout("MercadoPago")}
+                                    disabled={loading}
+                                >
+                                    {loading ? <Loader2 className="animate-spin h-6 w-6" /> : (
+                                        <>
+                                            <CreditCard className="mr-2 h-5 w-5" />
+                                            Pagar con Mercado Pago
+                                        </>
+                                    )}
+                                </Button>
+                            )}
+                            
+                            {paymentConfig?.mercadopago?.is_active && paymentConfig?.tienda?.is_active && (
+                                <div className="relative py-2 flex items-center justify-center">
+                                    <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200"></div></div>
+                                    <div className="relative bg-slate-50 px-4 text-xs text-slate-400 font-medium uppercase tracking-widest">Opcional</div>
+                                </div>
+                            )}
+
+                            {paymentConfig?.tienda?.is_active && (
+                                <Button
+                                    className="w-full h-14 bg-white text-slate-800 hover:bg-slate-100 font-bold text-base rounded-xl transition-all active:scale-[0.98] border border-slate-300 shadow-sm"
+                                    onClick={() => setIsTiendaModalOpen(true)}
+                                    disabled={loading}
+                                >
+                                    {loading && <Loader2 className="animate-spin h-5 w-5 mr-2" />}
+                                    {!loading && <Building2 className="mr-2 h-5 w-5 text-slate-500" />}
+                                    Pagar en Tienda / Transferir
+                                </Button>
+                            )}
+                        </div>
+
+                        {/* Security Badge */}
+                        <div className="flex items-start gap-3 mt-8">
+                            <ShieldCheck className="h-5 w-5 text-slate-400 flex-shrink-0" />
+                            <p className="text-xs text-slate-500 leading-relaxed">
+                                Todas las transacciones son seguras y encriptadas. Biosäni nunca almacena los datos de tu tarjeta de crédito o débito.
+                            </p>
                         </div>
                     </div>
                 </div>

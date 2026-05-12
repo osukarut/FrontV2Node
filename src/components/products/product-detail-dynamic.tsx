@@ -5,9 +5,10 @@ import { useConfigStore } from '@/store/config-store';
 import { ProductDetailClassic } from './product-detail-classic';
 import { ProductDetailModern } from './product-detail-modern';
 import { RelatedSidebar } from '@/app/product/[id]/related-sidebar';
+import { ProductReviewsList } from './product-reviews-list';
 
 export function ProductDetailDynamic({ product, params }: any) {
-    const { theme } = useConfigStore();
+    const { theme, enableReviews } = useConfigStore();
 
     const layout = useMemo(() => {
         if (!theme?.layout_config) return 'classic';
@@ -40,9 +41,19 @@ export function ProductDetailDynamic({ product, params }: any) {
         params
     };
 
-    if (layout === 'modern' || layout === 'zen') {
-        return <ProductDetailModern {...props} />;
-    }
-
-    return <ProductDetailClassic {...props} />;
+    return (
+        <div className="pb-24">
+            {layout === 'modern' || layout === 'zen' ? (
+                <ProductDetailModern {...props} />
+            ) : (
+                <ProductDetailClassic {...props} />
+            )}
+            
+            {enableReviews && (
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <ProductReviewsList productId={product.id} />
+                </div>
+            )}
+        </div>
+    );
 }

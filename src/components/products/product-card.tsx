@@ -8,6 +8,10 @@ import { toast } from 'sonner';
 import { type Product } from '@/components/products/product-grid';
 import { SmartProductImage } from '@/components/ui/image-uploader';
 import { WishlistButton } from '@/components/products/wishlist-button';
+import { useConfigStore } from '@/store/config-store';
+import useSWR from 'swr';
+
+const fetcher = (url: string) => fetch(url).then(res => res.json());
 
 interface ProductCardProps {
   product: Product;
@@ -15,8 +19,17 @@ interface ProductCardProps {
   isList?: boolean;
 }
 
-export function ProductCard({ product, onQuickView, isList = false }: ProductCardProps) {
+export function ProductCard({ product: initialProduct, onQuickView, isList = false }: ProductCardProps) {
   const { addToCart } = useCart();
+  const { taxRate } = useConfigStore();
+  const taxMultiplier = 1 + (taxRate / 100);
+
+  const { data } = useSWR(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/inventory/${initialProduct.id}`, fetcher, {
+    fallbackData: initialProduct,
+    refreshInterval: 10000 // 10 segundos
+  });
+
+  const product = data || initialProduct;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -51,15 +64,15 @@ export function ProductCard({ product, onQuickView, isList = false }: ProductCar
               {product.is_offer && product.offer_price ? (
                 <div className="flex items-center gap-2">
                   <span className="text-xl font-black text-red-600">
-                    ${(product.has_iva ? product.offer_price * 1.16 : product.offer_price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    ${(product.has_iva ? product.offer_price * taxMultiplier : product.offer_price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </span>
                   <span className="text-xs text-slate-400 line-through">
-                    ${(product.has_iva ? product.price * 1.16 : product.price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    ${(product.has_iva ? product.price * taxMultiplier : product.price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               ) : (
                 <span className="text-xl font-bold text-slate-900">
-                  ${(product.has_iva ? product.price * 1.16 : product.price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  ${(product.has_iva ? product.price * taxMultiplier : product.price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </span>
               )}
               {product.has_iva && <p className="text-[10px] text-slate-400 font-medium">IVA incluido</p>}
@@ -72,11 +85,11 @@ export function ProductCard({ product, onQuickView, isList = false }: ProductCar
               )}
               <Button 
                 onClick={handleAddToCart} 
-                disabled={product.stock <= 0}
-                className={`h-10 px-6 rounded-xl font-bold transition-all ${product.stock <= 0 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+                disabled={(product.stock ?? 0) <= 0}
+                className={`h-10 px-6 rounded-xl font-bold transition-all ${(product.stock ?? 0) <= 0 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
               >
                 <PlusCircle className="mr-2 h-4 w-4" /> 
-                {product.stock <= 0 ? 'Agotado' : 'Agregar'}
+                {(product.stock ?? 0) <= 0 ? 'Agotado' : 'Agregar'}
               </Button>
             </div>
           </div>
@@ -147,16 +160,16 @@ export function ProductCard({ product, onQuickView, isList = false }: ProductCar
               <div className="flex flex-col">
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-base font-black text-red-600">
-                    ${(product.has_iva ? product.offer_price * 1.16 : product.offer_price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    ${(product.has_iva ? product.offer_price * taxMultiplier : product.offer_price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </span>
                   <span className="text-[11px] text-slate-400 line-through">
-                    ${(product.has_iva ? product.price * 1.16 : product.price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    ${(product.has_iva ? product.price * taxMultiplier : product.price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
             ) : (
               <span className="text-base font-bold text-slate-900">
-                ${(product.has_iva ? product.price * 1.16 : product.price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                ${(product.has_iva ? product.price * taxMultiplier : product.price).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </span>
             )}
             {product.has_iva && <p className="text-[9px] text-slate-400 font-medium">IVA incluido</p>}
@@ -180,13 +193,13 @@ export function ProductCard({ product, onQuickView, isList = false }: ProductCar
       <div className="px-3 pb-3">
           <Button
             size="sm"
-            variant={product.stock <= 0 ? "ghost" : "outline"}
-            disabled={product.stock <= 0}
-            className={`w-full h-8 text-xs rounded-lg border-slate-200 transition-all font-medium ${product.stock <= 0 ? 'bg-slate-50 text-slate-400 grayscale' : 'hover:bg-primary hover:text-white hover:border-primary'}`}
+            variant={(product.stock ?? 0) <= 0 ? "ghost" : "outline"}
+            disabled={(product.stock ?? 0) <= 0}
+            className={`w-full h-8 text-xs rounded-lg border-slate-200 transition-all font-medium ${(product.stock ?? 0) <= 0 ? 'bg-slate-50 text-slate-400 grayscale' : 'hover:bg-primary hover:text-white hover:border-primary'}`}
             onClick={handleAddToCart}
           >
             <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
-            {product.stock <= 0 ? 'Agotado' : 'Agregar'}
+            {(product.stock ?? 0) <= 0 ? 'Agotado' : 'Agregar'}
           </Button>
       </div>
     </div>

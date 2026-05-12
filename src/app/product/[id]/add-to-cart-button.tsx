@@ -20,6 +20,7 @@ export function AddToCartButton({ product }: { product: any }) {
         });
     };
 
+    return (
         <div className="flex flex-col gap-3">
             <div className="flex items-center gap-4">
                 <div className={`flex items-center border rounded-md ${product.stock <= 0 ? 'bg-slate-100 border-slate-100 opacity-50' : 'border-slate-200 bg-slate-50'}`}>
@@ -62,4 +63,5 @@ export function AddToCartButton({ product }: { product: any }) {
                 </p>
             )}
         </div>
+    );
 }

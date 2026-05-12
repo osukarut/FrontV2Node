@@ -9,13 +9,15 @@ import { useAuthStore } from '@/store/auth-store';
 import { useConfigStore } from '@/store/config-store';
 
 export function HeaderVektor() {
-    const { user, token, logout, initialize } = useAuthStore();
+    const { user, token, logout, initialize, hasPermission } = useAuthStore();
+
     const { siteName, fetchConfig } = useConfigStore();
 
     const [isNotifMenuOpen, setIsNotifMenuOpen] = useState(false);
     const [notifications, setNotifications] = useState<any[]>([]);
     const [unreadCount, setUnreadCount] = useState<number>(0);
     const [isLoadingNotifs, setIsLoadingNotifs] = useState(false);
+    const [hasNotifications, setHasNotifications] = useState(false);
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
     useEffect(() => {
@@ -33,6 +35,7 @@ export function HeaderVektor() {
                 if (resCount.ok) {
                     const data = await resCount.json();
                     setUnreadCount(data.count);
+                    setHasNotifications(data.has_notifications);
                 }
             } catch (error) { }
         };
@@ -122,7 +125,7 @@ export function HeaderVektor() {
                     </div>
 
                     {/* Notifications Vektor */}
-                    {user && (
+                    {user && hasNotifications && (
                         <div className="relative">
                             <button onClick={() => setIsNotifMenuOpen(!isNotifMenuOpen)} className="text-slate-400 hover:text-blue-400 transition-colors relative p-2 bg-white/5 rounded-lg border border-white/10">
                                 <Bell className="h-5 w-5" />
@@ -195,7 +198,7 @@ export function HeaderVektor() {
                                         <Link href="/profile?tab=orders" className="flex items-center gap-3 p-3 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-white hover:bg-white/5 transition-all">
                                             <Package className="h-4 w-4 text-cyan-400" /> Orders_Hist
                                         </Link>
-                                        {(user.role === 'admin' || user.role === 'webmaster') && (
+                                        {hasPermission('dashboard:view') && (
                                             <Link href="/admin" className="flex items-center gap-3 p-3 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400 hover:bg-emerald-500/10 transition-all border-t border-white/5 mt-2">
                                                 <LayoutDashboard className="h-4 w-4" /> Root_Terminal
                                             </Link>

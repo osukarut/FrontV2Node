@@ -27,6 +27,7 @@ interface User {
     email: string;
     full_name: string;
     role: string;
+    role_id: number;
     is_active: boolean;
 }
 
@@ -354,15 +355,21 @@ export default function AdminUsersPage() {
                             <Label className="text-slate-700 font-bold ml-1">Rol del Sistema</Label>
                             <select
                                 className="w-full h-12 rounded-2xl border-none bg-slate-50 px-4 py-2 text-sm focus:ring-2 focus:ring-fuchsia-500 appearance-none cursor-pointer uppercase font-bold"
-                                value={editingUser?.role || "cliente"}
-                                onChange={e => setEditingUser({ ...editingUser, role: e.target.value })}
+                                value={editingUser?.role_id || ""}
+                                onChange={e => {
+                                    const selectedId = Number(e.target.value);
+                                    const roleObj = availableRoles.find(r => (r as any).id === selectedId);
+                                    setEditingUser({ 
+                                        ...editingUser, 
+                                        role_id: selectedId,
+                                        role: (roleObj as any)?.name || "" 
+                                    });
+                                }}
                             >
-                                <option value="cliente">CLIENTE</option>
-                                <option value="repartidor">REPARTIDOR</option>
-                                <option value="empleado">EMPLEADO</option>
-                                <option value="marketing">MARKETING</option>
-                                <option value="admin">ADMINISTRADOR</option>
-                                {currentUser?.role === 'webmaster' && <option value="webmaster">WEBMASTER</option>}
+                                <option value="" disabled>Seleccionar Rol...</option>
+                                {availableRoles.map((r: any) => (
+                                    <option key={r.id} value={r.id}>{r.display_name.toUpperCase()}</option>
+                                ))}
                             </select>
                         </div>
                         <div className="space-y-3 pt-6 border-t border-slate-100">

@@ -3,6 +3,8 @@
 import { createContext, useContext, useReducer, ReactNode, useMemo, useState, useEffect } from 'react';
 import { type Product } from '@/components/products/product-grid';
 import { useToast } from '@/hooks/use-toast';
+import { useConfigStore } from '@/store/config-store';
+import { useAuthStore } from '@/store/auth-store';
 
 // Types
 export interface CartItem extends Product {
@@ -22,6 +24,9 @@ interface CartContextType extends CartState {
   cartTotal: number;
   cartSubtotal: number;
   cartDiscounts: number;
+  coupon: any | null;
+  applyCoupon: (coupon: any) => void;
+  removeCoupon: () => void;
 }
 
 type CartAction =
@@ -78,7 +83,10 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(cartReducer, { items: [] });
   const [isHydrated, setIsHydrated] = useState(false);
+  const [coupon, setCoupon] = useState<any | null>(null);
   const { toast } = useToast();
+
+  const { token } = useAuthStore();
 
   // 1. Cargar desde LocalStorage al iniciar
   useEffect(() => {
@@ -98,12 +106,33 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setIsHydrated(true);
   }, []);
 
-  // 2. Guardar en LocalStorage cuando cambie
+  // 2. Guardar en LocalStorage y Backend cuando cambie
   useEffect(() => {
     if (isHydrated) {
       localStorage.setItem('biosani_cart', JSON.stringify(state.items));
+
+      // Generar o recuperar ID de Sesión anónima
+      let sessionId = localStorage.getItem('biosani_session_id');
+      if (!sessionId) {
+        sessionId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        localStorage.setItem('biosani_session_id', sessionId);
+      }
+
+      // Sync to backend (Debounced 2 segundos) para el Motor de Retención (CRM)
+      const timeout = setTimeout(() => {
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/cart/sync`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({ sessionId, items: state.items })
+        }).catch(err => console.error("Sync error", err));
+      }, 2000);
+
+      return () => clearTimeout(timeout);
     }
-  }, [state.items, isHydrated]);
+  }, [state.items, isHydrated, token]);
 
   const addToCart = (product: Product, quantity = 1) => {
     dispatch({ type: 'ADD_ITEM', payload: { product, quantity } });
@@ -124,26 +153,45 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const clearCart = () => {
     dispatch({ type: 'CLEAR_CART' });
+    setCoupon(null);
   };
+
+  const applyCoupon = (newCoupon: any) => setCoupon(newCoupon);
+  const removeCoupon = () => setCoupon(null);
 
   const itemCount = useMemo(() => {
     return state.items.reduce((total, item) => total + item.quantity, 0);
   }, [state.items]);
 
+  const { taxRate } = useConfigStore();
+  const taxMultiplier = 1 + (taxRate / 100);
+
   const cartSubtotal = useMemo(() => {
     return state.items.reduce((total, item) => {
-      const priceWithIva = item.has_iva ? item.price * 1.16 : item.price;
+      const priceWithIva = item.has_iva ? item.price * taxMultiplier : item.price;
       return total + priceWithIva * item.quantity;
     }, 0);
-  }, [state.items]);
+  }, [state.items, taxMultiplier]);
 
   const cartTotal = useMemo(() => {
-    return state.items.reduce((total, item) => {
+    let total = state.items.reduce((acc, item) => {
       const basePrice = item.is_offer && item.offer_price ? item.offer_price : item.price;
-      const priceWithIva = item.has_iva ? basePrice * 1.16 : basePrice;
-      return total + priceWithIva * item.quantity;
+      const priceWithIva = item.has_iva ? basePrice * taxMultiplier : basePrice;
+      return acc + priceWithIva * item.quantity;
     }, 0);
-  }, [state.items]);
+
+    if (coupon) {
+        if (coupon.type === 'percentage') {
+            let discountAmount = total * (coupon.value / 100);
+            if (coupon.max_discount && discountAmount > coupon.max_discount) discountAmount = coupon.max_discount;
+            total -= discountAmount;
+        } else if (coupon.type === 'fixed') {
+            total -= coupon.value;
+        }
+    }
+
+    return Math.max(0, total); // Nunca menor a 0
+  }, [state.items, taxMultiplier, coupon]);
 
   const cartDiscounts = useMemo(() => {
     return cartSubtotal - cartTotal;
@@ -158,7 +206,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     itemCount,
     cartTotal,
     cartSubtotal,
-    cartDiscounts
+    cartDiscounts,
+    coupon,
+    applyCoupon,
+    removeCoupon
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -5,12 +5,12 @@ import { useConfigStore } from '@/store/config-store';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { Bell, Menu, X, Package, LogOut, UserCircle, LayoutDashboard, Search, ShoppingCart, Truck, Mail, Settings, MessageSquare, Star, Image, Layout, Palette, ShieldCheck, CreditCard } from "lucide-react";
+import { Bell, Menu, X, Package, LogOut, UserCircle, LayoutDashboard, Search, ShoppingCart, Truck, Mail, Settings, MessageSquare, Star, Image, Layout, Palette, ShieldCheck, CreditCard, Tag, TrendingUp } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import { Badge } from "@/components/ui/badge";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-    const { user, token, initialize } = useAuthStore();
+    const { user, token, initialize, hasPermission } = useAuthStore();
     const { siteName, logoUrl, fetchConfig } = useConfigStore();
     const router = useRouter();
     const [mounted, setMounted] = useState(false);
@@ -97,7 +97,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }, [token]);
 
     const getRoleLink = useCallback((n: any) => {
-        if (user?.role === 'repartidor') {
+        if (hasPermission('shipping:view')) {
             const match = n.message?.match(/#(\d+)/);
             if (match) return `/admin/envios?open_order=${match[1]}`;
             return '/admin/envios';
@@ -110,7 +110,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
     const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
 
-    // Mapa de rutas a permisos requeridos
     const routePermissions: Record<string, string> = {
         '/admin/productos': 'products:view',
         '/admin/categorias': 'categories:view',
@@ -121,6 +120,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         '/admin/calificaciones': 'reviews:view',
         '/admin/permissions': 'permissions:manage',
         '/admin/identidad': 'config:site',
+        '/admin/saas-config': 'config:site',
+        '/admin/cupones': 'coupons:view',
+        '/admin/analitica': 'analytics:view',
         '/admin/footer': 'social:manage',
         '/admin/carrusel': 'config:banners',
         '/admin/diseno-home': 'config:home',
@@ -142,11 +144,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 return;
             }
 
-            // 1. Verificación básica: ¿Es staff?
-            const isStaff = ['admin', 'webmaster', 'repartidor', 'empleado'].includes(user.role);
-            if (!isStaff) {
-                router.push('/');
-                return;
+            // 1. Verificación básica: ¿Tiene acceso al dashboard o algún permiso administrativo?
+            if (!hasPermission('dashboard:view')) {
+                // Si no tiene dashboard:view, ver si tiene AL MENOS un permiso de los listados en las rutas
+                const hasAnyAdminPermission = Object.values(routePermissions).some(p => hasPermission(p));
+                if (!hasAnyAdminPermission) {
+                    router.push('/');
+                    return;
+                }
             }
 
             // 2. Verificación dinámica de ruta
@@ -182,7 +187,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         }
     }, [user, mounted, router, pathname]);
 
-    if (!mounted || !user || !['admin', 'webmaster', 'repartidor', 'empleado'].includes(user.role)) {
+    // Mostrar skeleton/loader si no hay usuario o no tiene permisos básicos
+    const hasAnyAdminAccess = user && (hasPermission('dashboard:view') || Object.values(routePermissions).some(p => hasPermission(p)));
+
+    if (!mounted || !user || !hasAnyAdminAccess) {
         return (
             <div className="flex h-screen items-center justify-center bg-slate-50">
                 <div className="animate-pulse flex flex-col items-center">
@@ -193,6 +201,60 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         );
     }
 
+
+    // --- CONFIGURACIÓN DE NAVEGACIÓN UNIFICADA ---
+    const GENERAL_NAV = [
+        { href: "/admin", perm: "dashboard:view", label: "Dashboard", icon: LayoutDashboard },
+        { href: "/admin/productos", perm: "products:view", label: "Productos", icon: Package },
+        { href: "/admin/categorias", perm: "categories:view", label: "Categorías", icon: Search },
+        { href: "/admin/pedidos", perm: "orders:view", label: "Pedidos", icon: ShoppingCart },
+        { href: "/admin/envios", perm: "shipping:view", label: "Logística", icon: Truck },
+        { href: "/admin/notificaciones", perm: "dashboard:view", label: "Notificaciones", icon: Bell },
+        { href: "/admin/resenas", perm: "reviews:view", label: "Reseñas / Rating", icon: MessageSquare },
+        { href: "/admin/bulk-upload", perm: "bulk_upload:execute", label: "Carga Masiva", icon: Package },
+        { href: "/admin/usuarios", perm: "users:view", label: "Usuarios", icon: UserCircle },
+    ];
+
+    const GROWTH_NAV = [
+        { href: "/admin/analitica", perm: "dashboard:view", label: "Analítica Avanzada", icon: TrendingUp },
+        { href: "/admin/resenas", perm: "reviews:view", label: "Gestión de Reseñas", icon: Star },
+        { href: "/admin/saas-config", perm: "config:site", label: "Reglas SaaS", icon: Settings },
+        { href: "/admin/cupones", perm: "coupons:view", label: "Motor de Cupones", icon: Tag },
+        { href: "/admin/identidad", perm: "config:site", label: "SEO & Identidad", icon: Layout },
+        { href: "/admin/diseno-home", perm: "config:home", label: "Diseño Home", icon: LayoutDashboard },
+        { href: "/admin/carrusel", perm: "config:banners", label: "Banners / Carrusel", icon: Image },
+        { href: "/admin/footer", perm: "social:manage", label: "Footer / Redes", icon: Layout },
+        { href: "/admin/pagos", perm: "config:payments", label: "Métodos de Pago", icon: CreditCard },
+        { href: "/admin/credenciales", perm: "config:smtp", label: "Config SMTP", icon: Mail },
+        { href: "/admin/email-templates", perm: "email_templates:manage", label: "Plantillas Email", icon: Layout },
+        { href: "/admin/notifications-control", perm: "notifications:manage", label: "Config. Notif.", icon: Bell },
+        { href: "/admin/widgets", perm: "config:widgets", label: "Widgets", icon: Settings },
+        { href: "/admin/theme", perm: "config:theme", label: "Tema Visual", icon: Palette },
+        { href: "/admin/permissions", perm: "permissions:manage", label: "Gestión Permisos", icon: ShieldCheck },
+    ];
+
+    const renderNavItem = (item: any, isMobile = false) => {
+        if (!hasPermission(item.perm)) return null;
+        
+        const isActive = pathname === item.href;
+        
+        return (
+            <Link 
+                key={item.href}
+                href={item.href} 
+                prefetch={false}
+                onClick={() => isMobile && setIsMobileMenuOpen(false)}
+                className={`flex items-center gap-3 transition-all duration-200 group ${
+                    isMobile 
+                        ? `px-4 py-3 rounded-xl ${isActive ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-300 active:bg-white/5'}`
+                        : `px-4 py-3 rounded-xl ${isActive ? 'bg-primary text-white shadow-lg shadow-primary/20 scale-[1.02]' : 'hover:bg-white/5 text-slate-200 hover:text-white'}`
+                }`}
+            >
+                <item.icon className={`${isMobile ? 'h-5 w-5' : 'h-5 w-5'} ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-primary transition-colors'}`} />
+                <span className={`font-bold tracking-tight ${isMobile ? 'text-sm' : 'text-sm'}`}>{item.label}</span>
+            </Link>
+        );
+    };
 
     return (
         <div className="min-h-screen bg-slate-50 flex overflow-hidden relative">
@@ -212,61 +274,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </div>
 
                 <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto custom-scrollbar">
-                    {/* Sección General */}
-                    {[
-                        { href: "/admin", perm: "dashboard:view", label: "Dashboard", icon: LayoutDashboard },
-                        { href: "/admin/productos", perm: "products:view", label: "Productos", icon: Package },
-                        { href: "/admin/categorias", perm: "categories:view", label: "Categorías", icon: Search },
-                        { href: "/admin/pedidos", perm: "orders:view", label: "Pedidos", icon: ShoppingCart },
-                        { href: "/admin/envios", perm: "shipping:view", label: "Logística", icon: Truck },
-                        { href: "/admin/notificaciones", perm: "dashboard:view", label: "Notificaciones", icon: Bell },
-                        { href: "/admin/resenas", perm: "reviews:view", label: "Reseñas / Rating", icon: MessageSquare },
-                        { href: "/admin/bulk-upload", perm: "bulk_upload:execute", label: "Carga Masiva", icon: Package },
-                        { href: "/admin/usuarios", perm: "users:view", label: "Usuarios", icon: UserCircle },
-                    ].map((item) => (
-                        (user?.role === 'webmaster' || useAuthStore.getState().hasPermission(item.perm)) && (
-                            <Link 
-                                key={item.href}
-                                href={item.href} 
-                                prefetch={false} 
-                                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group ${pathname === item.href ? 'bg-primary text-white shadow-lg shadow-primary/20 scale-[1.02]' : 'hover:bg-white/5 text-slate-200 hover:text-white'}`}
-                            >
-                                <item.icon className={`h-5 w-5 ${pathname === item.href ? 'text-white' : 'group-hover:text-primary transition-colors'}`} />
-                                <span className="font-bold text-sm tracking-tight">{item.label}</span>
-                            </Link>
-                        )
-                    ))}
+                    {GENERAL_NAV.map(item => renderNavItem(item))}
 
                     <div className="pt-6 pb-2 px-4 flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-300">Webmaster API</span>
+                        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-300">Growth & SaaS</span>
                         <ShieldCheck className="h-3 w-3 text-blue-400" />
                     </div>
 
-                    {[
-                        { href: "/admin/identidad", perm: "config:site", label: "SEO & Identidad", icon: Layout },
-                        { href: "/admin/diseno-home", perm: "config:home", label: "Diseño Home", icon: LayoutDashboard },
-                        { href: "/admin/carrusel", perm: "config:banners", label: "Banners / Carrusel", icon: Image },
-                        { href: "/admin/footer", perm: "social:manage", label: "Footer / Redes", icon: Layout },
-                        { href: "/admin/pagos", perm: "config:payments", label: "Métodos de Pago", icon: CreditCard },
-                        { href: "/admin/credenciales", perm: "config:smtp", label: "Config SMTP", icon: Mail },
-                        { href: "/admin/email-templates", perm: "email_templates:manage", label: "Plantillas Email", icon: Layout },
-                        { href: "/admin/notifications-control", perm: "notifications:manage", label: "Config. Notif.", icon: Bell },
-                        { href: "/admin/widgets", perm: "config:widgets", label: "Widgets", icon: Settings },
-                        { href: "/admin/theme", perm: "config:theme", label: "Tema Visual", icon: Palette },
-                        { href: "/admin/permissions", perm: "permissions:manage", label: "Gestión Permisos", icon: ShieldCheck },
-                    ].map((item) => (
-                        (user?.role === 'webmaster' || useAuthStore.getState().hasPermission(item.perm)) && (
-                            <Link 
-                                key={item.href}
-                                href={item.href} 
-                                prefetch={false} 
-                                className={`flex items-center gap-2.5 px-4 py-2.5 rounded-lg transition-all text-xs font-bold ${pathname === item.href ? 'text-blue-400 bg-blue-400/10' : 'text-slate-200 hover:text-white hover:bg-white/5'}`}
-                            >
-                                <item.icon className={`h-3.5 w-3.5 ${pathname === item.href ? 'text-blue-400' : 'text-slate-500'}`} />
-                                {item.label}
-                            </Link>
-                        )
-                    ))}
+                    {GROWTH_NAV.map(item => renderNavItem(item))}
                 </nav>
 
                 <div className="p-6 border-t border-white/5 space-y-4">
@@ -289,37 +304,46 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </div>
             </aside>
 
-            {/* Mobile Navigation Drawer - Mejorado */}
+            {/* Mobile Navigation Drawer - UNIFICADO Y COMPACTO */}
             <div className={`lg:hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[1000] transition-opacity duration-500 ${isMobileMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`} onClick={() => setIsMobileMenuOpen(false)}>
                 <div 
                     className={`absolute inset-y-0 left-0 w-[85%] max-w-sm bg-slate-950 shadow-2xl transform transition-transform duration-500 ease-out flex flex-col ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
                     onClick={e => e.stopPropagation()}
                 >
-                    <div className="p-6 border-b border-white/5 flex items-center justify-between">
-                        <span className="font-black text-white italic">BIOSÄNI <span className="text-blue-400">HUB</span></span>
-                        <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-white/5 rounded-full text-white hover:bg-white/10"><X className="h-6 w-6" /></button>
+                    <div className="p-5 border-b border-white/5 flex items-center justify-between bg-slate-900/50">
+                        <div className="flex items-center gap-3">
+                            {logoUrl && <img src={logoUrl} className="h-8 w-8 rounded-lg bg-white p-1" alt="logo" />}
+                            <span className="font-black text-white text-sm tracking-tighter uppercase italic">BIOSÄNI <span className="text-blue-400">HUB</span></span>
+                        </div>
+                        <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 bg-white/5 rounded-xl text-white hover:bg-white/10 transition-colors">
+                            <X className="h-5 w-5" />
+                        </button>
                     </div>
-                    <nav className="flex-1 p-6 space-y-2 overflow-y-auto">
-                        <Link href="/admin" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 text-white font-bold">
-                            <LayoutDashboard className="h-5 w-5 text-primary" /> Inicio
-                        </Link>
-                        {/* Simplificado para móvil */}
-                        <Link href="/admin/productos" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 p-4 rounded-2xl hover:bg-white/5 text-slate-300 font-bold">
-                            <Package className="h-5 w-5" /> Productos
-                        </Link>
-                        <Link href="/admin/pedidos" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 p-4 rounded-2xl hover:bg-white/5 text-slate-300 font-bold">
-                            <ShoppingCart className="h-5 w-5" /> Pedidos
-                        </Link>
-                        <Link href="/admin/envios" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 p-4 rounded-2xl hover:bg-white/5 text-slate-300 font-bold">
-                            <Truck className="h-5 w-5" /> Logística
-                        </Link>
+
+                    <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto custom-scrollbar bg-slate-950">
+                        <div className="pb-2 px-2 text-[10px] font-black uppercase tracking-widest text-slate-500">General</div>
+                        {GENERAL_NAV.map(item => renderNavItem(item, true))}
+                        
+                        <div className="pt-6 pb-2 px-2 text-[10px] font-black uppercase tracking-widest text-slate-500">Herramientas & Config</div>
+                        {GROWTH_NAV.map(item => renderNavItem(item, true))}
                     </nav>
-                    <div className="p-6 border-t border-white/5">
+
+                    <div className="p-4 border-t border-white/5 bg-slate-900/30">
+                        <div className="flex items-center gap-3 px-2 mb-4">
+                            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white">
+                                {user?.full_name?.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-xs font-black truncate text-white uppercase tracking-tight">{user?.full_name}</p>
+                                <p className="text-[9px] text-blue-400 font-bold uppercase tracking-widest">{user?.role}</p>
+                            </div>
+                        </div>
                         <Button 
                             onClick={() => { useAuthStore.getState().logout(); router.push('/login'); }}
-                            className="w-full h-14 bg-red-600 hover:bg-red-700 text-white font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-red-900/40"
+                            className="w-full h-12 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/20 font-black uppercase tracking-widest rounded-xl transition-all"
                         >
-                            Log Out
+                            <LogOut className="h-4 w-4 mr-2" />
+                            Cerrar Sesión
                         </Button>
                     </div>
                 </div>
@@ -327,36 +351,38 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             {/* Main Content */}
             <main className="flex-1 flex flex-col h-screen overflow-hidden w-full relative">
-                <header className="h-20 glass border-b border-slate-200 flex items-center justify-between px-4 lg:px-10 flex-shrink-0 z-10 shadow-sm">
-                    <div className="flex items-center gap-4">
-                        <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-md"><Menu className="h-6 w-6" /></button>
-                        {logoUrl && (
-                            <img src={logoUrl} alt={siteName} className="h-8 w-auto hidden sm:block object-contain" />
-                        )}
-                        <h1 className="text-lg font-bold text-slate-800">Dashboard</h1>
+                <header className="h-16 lg:h-20 glass border-b border-slate-200 flex items-center justify-between px-4 lg:px-10 flex-shrink-0 z-10 shadow-sm">
+                    <div className="flex items-center gap-3">
+                        <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"><Menu className="h-5 w-5" /></button>
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-blue-600 lg:hidden">Biosäni Hub</span>
+                            <h1 className="text-sm lg:text-lg font-black text-slate-800 uppercase tracking-tight">
+                                {GENERAL_NAV.find(i => pathname === i.href)?.label || GROWTH_NAV.find(i => pathname === i.href)?.label || "Administración"}
+                            </h1>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3 lg:gap-4">
                         <div className="relative">
                             <button
                                 onClick={(e) => { e.preventDefault(); setIsNotifOpen(!isNotifOpen); }}
-                                className={`relative w-10 h-10 flex items-center justify-center rounded-md transition-colors ${isNotifOpen ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-600'}`}
+                                className={`relative w-9 h-9 lg:w-10 lg:h-10 flex items-center justify-center rounded-xl transition-all ${isNotifOpen ? 'bg-blue-600 text-white shadow-lg' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                             >
-                                <Bell className="h-5 w-5" />
-                                {unreadCount > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] px-1 rounded-full font-bold">{unreadCount}</span>}
+                                <Bell className="h-4 w-4 lg:h-5 lg:h-5" />
+                                {unreadCount > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-black border-2 border-white">{unreadCount}</span>}
                             </button>
                             {isNotifOpen && (
                                 <>
-                                    <div className="fixed inset-0 bg-black/5 z-[100]" onClick={() => setIsNotifOpen(false)} />
+                                    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm z-[100]" onClick={() => setIsNotifOpen(false)} />
                                     <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-20 sm:top-full mt-2 sm:w-80 bg-white border rounded-2xl shadow-2xl z-[101] overflow-hidden flex flex-col max-h-[80vh]">
                                         <div className="p-4 bg-slate-50 border-b flex items-center justify-between">
-                                            <span className="font-bold text-sm uppercase">Notificaciones</span>
+                                            <span className="font-black text-[10px] uppercase tracking-widest text-slate-500">Notificaciones</span>
                                             <button onClick={() => setIsNotifOpen(false)} className="p-1"><X className="h-4 w-4" /></button>
                                         </div>
-                                        <div className="overflow-y-auto p-2">
+                                        <div className="overflow-y-auto p-2 custom-scrollbar">
                                             {isLoadingNotifs ? (
                                                 <div className="p-8 text-center text-slate-400 text-xs">Cargando...</div>
                                             ) : notifications.length === 0 ? (
-                                                <div className="p-8 text-center text-slate-400 text-sm">No hay notificaciones</div>
+                                                <div className="p-8 text-center text-slate-400 text-sm italic">No hay mensajes nuevos</div>
                                             ) : (
                                                 notifications.map(n => (
                                                     <Link
@@ -364,10 +390,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                                         prefetch={false}
                                                         key={n.id}
                                                         onClick={() => { !n.is_read && markAsRead(n.id); setIsNotifOpen(false); }}
-                                                        className={`block p-4 rounded-xl mb-1 hover:bg-slate-50 transition-colors ${!n.is_read ? 'bg-blue-50' : ''}`}
+                                                        className={`block p-4 rounded-xl mb-1 hover:bg-slate-50 transition-colors border ${!n.is_read ? 'bg-blue-50 border-blue-100' : 'border-transparent'}`}
                                                     >
-                                                        <p className="text-sm font-bold text-slate-800">{n.title}</p>
-                                                        <p className="text-xs text-slate-600 line-clamp-2">{n.message}</p>
+                                                        <p className="text-xs font-black text-slate-900 uppercase tracking-tight">{n.title}</p>
+                                                        <p className="text-xs text-slate-600 line-clamp-2 mt-1">{n.message}</p>
                                                     </Link>
                                                 ))
                                             )}
@@ -376,11 +402,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                 </>
                             )}
                         </div>
-                        <Link href="/" className="hidden sm:flex text-sm font-bold bg-slate-100 px-4 py-2 rounded-lg">Tienda</Link>
+                        <Link href="/" className="hidden sm:flex text-xs font-black uppercase tracking-widest bg-slate-900 text-white px-4 py-2.5 rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20">Tienda</Link>
+                        <div className="w-8 h-8 lg:hidden rounded-lg bg-blue-600 flex items-center justify-center font-black text-white text-xs">
+                            {user?.full_name?.charAt(0).toUpperCase()}
+                        </div>
                     </div>
                 </header>
-                <div className="flex-1 overflow-auto p-4 lg:p-8">
-                    {children}
+                <div className="flex-1 overflow-auto p-4 lg:p-10 bg-[#f8fafc] custom-scrollbar">
+                    <div className="max-w-[1600px] mx-auto">
+                        {children}
+                    </div>
                 </div>
             </main>
         </div>

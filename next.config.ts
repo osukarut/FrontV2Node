@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 
+const isProd = process.env.NODE_ENV === 'production';
+const apiDestination = isProd
+  ? 'https://api.tiendaenlineabiosani.com/api/v1/:path*'
+  : 'http://127.0.0.1:3001/api/v1/:path*';
+
 const nextConfig: NextConfig = {
   output: 'standalone', // Genera un servidor Node.js auto-contenido (Ideal para IIS)
   // Aumenta el tiempo de espera a 5 minutos (300 segundos)
@@ -8,22 +13,20 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  /* Temporal: Ignoramos errores de tipos para limpiar la consola de errores huérfanos */
+  /* TypeScript checks re-activado: Errores legacy resueltos */
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   async rewrites() {
     return [
       {
         source: '/api/v1/:path*',
-        //destination: 'http://127.0.0.1:3001/api/v1/:path*',
-        // Apunta a la URL real que ya confirmamos que responde
-        destination: 'https://api.tiendaenlineabiosani.com/api/v1/:path*'
+        destination: apiDestination,
       },
     ];
   },
   images: {
-    unoptimized: true, // Para evitar dependencias nativas faltantes en IIS
+    unoptimized: false, // Optimización activada (requiere sharp en producción)
     remotePatterns: [
       {
         // Backend de producción

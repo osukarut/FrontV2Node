@@ -4,6 +4,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
 import LayoutWrapper from "@/components/layout/layout-wrapper";
+import WhatsappFloat from "@/components/whatsapp-float";
 
 import { getSiteConfig } from "@/lib/config";
 
@@ -71,6 +72,7 @@ export default async function RootLayout({
           <LayoutWrapper>
             {children}
           </LayoutWrapper>
+          <WhatsappFloat />
         </Providers>
       </body>
     </html>

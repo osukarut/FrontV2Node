@@ -30,13 +30,14 @@ interface DashboardStats {
     cogs: number;
     inventory_val_cost: number;
     inventory_val_retail: number;
+    inventory_potential_profit?: number;
     pending_shipments: number;
     low_stock_products: number;
     recent_sales: any[];
 }
 
 export default function AdminDashboard() {
-    const { token, user } = useAuthStore();
+    const { token, user, hasPermission } = useAuthStore();
     const router = useRouter();
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [loading, setLoading] = useState(true);
@@ -44,7 +45,7 @@ export default function AdminDashboard() {
     useEffect(() => {
         if (!token || !user) return; // Freno de mano: si no hay sesión, no hay peticiones
 
-        if (user?.role === 'repartidor') {
+        if (hasPermission('shipping:view') && !hasPermission('dashboard:view')) {
             router.push('/admin/envios');
             return;
         }

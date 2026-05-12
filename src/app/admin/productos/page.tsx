@@ -842,20 +842,13 @@ export default function AdminProductsPage() {
                         <div className="space-y-4">
                             <h4 className="text-sm font-bold text-slate-700">1. Descarga la plantilla</h4>
                             <p className="text-xs text-slate-500">Usa nuestro formato oficial para asegurar que los datos se carguen correctamente.</p>
-                            <Button
-                                variant="outline"
-                                className="w-full rounded-xl border-blue-200 text-blue-600 font-bold"
-                                onClick={() => {
-                                    const a = document.createElement('a');
-                                    a.href = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/bulk-upload/template`;
-                                    a.setAttribute("download", "template_productos.xlsx");
-                                    document.body.appendChild(a);
-                                    a.click();
-                                    document.body.removeChild(a);
-                                }}
+                            <a
+                                href={`${process.env.NEXT_PUBLIC_API_URL}/api/v1/bulk-upload/template`}
+                                download="Plantilla_Productos_Biosani.xlsx"
+                                className="w-full inline-flex items-center justify-center h-11 rounded-xl border-2 border-blue-200 bg-white text-blue-600 font-black hover:bg-blue-50 transition-all shadow-sm"
                             >
-                                Descargar Plantilla Excel
-                            </Button>
+                                📥 Descargar Nueva Plantilla Excel
+                            </a>
                         </div>
 
                         <div className="space-y-4 pt-4 border-t">
@@ -897,7 +890,7 @@ export default function AdminProductsPage() {
 
                                         if (res.ok) {
                                             const result = await res.json();
-                                            toast.success(`Éxito: ${result.added} creados, ${result.updated} actualizados.`);
+                                            toast.success(`Éxito: ${result.created} creados, ${result.updated} actualizados.`);
                                             if (result.errors?.length > 0) {
                                                 console.error("Errores:", result.errors);
                                                 toast.warning(`Hubo erores en ${result.errors.length} filas.`);

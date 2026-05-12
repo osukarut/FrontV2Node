@@ -26,12 +26,13 @@ function EnviosContent() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [repartidors, setRepartidors] = useState<any[]>([]);
     const [selectedRepartidor, setSelectedRepartidor] = useState<string>("");
+    const [manualShippingCost, setManualShippingCost] = useState<string>("");
 
     const [filterStatus, setFilterStatus] = useState("all");
     const [searchTerm, setSearchTerm] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
 
-    const canManageAllRepartidors = user?.role === 'webmaster' || hasPermission('shipping:manage');
+    const canManageAllRepartidors = hasPermission('shipping:manage');
 
     const isPickupInStore = selectedOrder?.dest_address?.toLowerCase().includes("recolecci") || 
                            selectedOrder?.dest_address?.toLowerCase().includes("pick-up") || 
@@ -62,10 +63,14 @@ function EnviosContent() {
     useEffect(() => { loadOrders(); }, [token, filterStatus, debouncedSearch]);
 
     useEffect(() => {
-        if (selectedOrder && user?.role === 'repartidor') {
-            setSelectedRepartidor(user.id.toString());
+        if (selectedOrder && !canManageAllRepartidors) {
+            setSelectedRepartidor(user?.id.toString() || "");
         } else if (!selectedOrder) {
             setSelectedRepartidor("");
+            setManualShippingCost("");
+        }
+        if (selectedOrder) {
+            setManualShippingCost(selectedOrder.sales?.shipping_cost?.toString() || "");
         }
     }, [selectedOrder, user]);
 
@@ -93,7 +98,8 @@ function EnviosContent() {
                     status: newStatus.toUpperCase(),
                     tracking_code: trackingNumber,
                     carrier: shippingMethod === 'store' ? (isPickupInStore ? 'ENTREGA_EN_TIENDA' : 'REPARTO_LOCAL_BIOSANI') : trackingCompany,
-                    notes: finalNotes
+                    notes: finalNotes,
+                    shipping_cost: manualShippingCost
                 })
             });
             if (res.ok) {
@@ -280,7 +286,24 @@ function EnviosContent() {
                                         </div>
                                         <div className="space-y-1">
                                             <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em]">Canal de Contacto</p>
-                                            <p className="text-base font-black text-slate-900 border-b-2 border-blue-50 pb-2">{selectedOrder.sales?.users?.phone || "S/N"}</p>
+                                            <p className="text-base font-black text-slate-900 border-b-2 border-blue-50 pb-2">
+                                                {selectedOrder.sales?.users?.phone || selectedOrder.dest_address?.match(/Tel:\s*(.*)$/)?.[1]?.trim() || "S/N"}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                                        <div className="space-y-1">
+                                            <p className="text-[9px] font-black text-slate-400 uppercase">Ciudad</p>
+                                            <p className="text-xs font-bold text-slate-700">{selectedOrder.sales?.shipping_city || "---"}</p>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <p className="text-[9px] font-black text-slate-400 uppercase">Estado</p>
+                                            <p className="text-xs font-bold text-slate-700">{selectedOrder.sales?.shipping_state || "---"}</p>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <p className="text-[9px] font-black text-slate-400 uppercase">CP</p>
+                                            <p className="text-xs font-bold text-slate-700">{selectedOrder.sales?.shipping_zip || "---"}</p>
                                         </div>
                                     </div>
 
@@ -294,11 +317,11 @@ function EnviosContent() {
                                             )}
                                         </div>
                                         <div className={`p-5 rounded-3xl border flex items-center gap-4 ${isPickupInStore ? 'bg-purple-50 border-purple-100 text-purple-700' : 'bg-blue-50/30 border-blue-100'}`}>
-                                             <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm">
+                                             <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm shrink-0">
                                                 {isPickupInStore ? <Store className="w-5 h-5" /> : <MapPin className="w-5 h-5" />}
                                              </div>
-                                             <p className="text-sm font-bold leading-relaxed italic truncate">
-                                                {selectedOrder.dest_address || "Recolección en Tienda Biosäni"}
+                                             <p className="text-sm font-bold leading-relaxed italic">
+                                                {selectedOrder.dest_address?.replace(/Tel:\s*(.*)$/, '') || "Recolección en Tienda Biosäni"}
                                              </p>
                                         </div>
                                     </div>
@@ -393,9 +416,19 @@ function EnviosContent() {
                                                     </div>
                                                 )}
                                                 {shippingMethod === 'parcel' && (
-                                                    <div className="grid grid-cols-2 gap-4 p-6 bg-slate-100 rounded-[2rem] border border-slate-200 shadow-inner">
-                                                        <div className="space-y-1"><Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Courier</Label><Input className="h-12 rounded-xl border-none shadow-sm" placeholder="DHL/FedEx" value={trackingCompany} onChange={e => setTrackingCompany(e.target.value)} /></div>
-                                                        <div className="space-y-1"><Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Guía</Label><Input className="h-12 rounded-xl border-none shadow-sm" placeholder="Rastreo" value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} /></div>
+                                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-6 bg-slate-100 rounded-[2rem] border border-slate-200 shadow-inner">
+                                                        <div className="space-y-1">
+                                                            <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Courier</Label>
+                                                            <Input className="h-12 rounded-xl border-none shadow-sm" placeholder="DHL/FedEx" value={trackingCompany} onChange={e => setTrackingCompany(e.target.value)} />
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">GuÃa</Label>
+                                                            <Input className="h-12 rounded-xl border-none shadow-sm" placeholder="Rastreo" value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} />
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <Label className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Costo GuÃa ($)</Label>
+                                                            <Input type="number" className="h-12 rounded-xl border-none shadow-md bg-white font-black" placeholder="0.00" value={manualShippingCost} onChange={e => setManualShippingCost(e.target.value)} />
+                                                        </div>
                                                     </div>
                                                 )}
                                                 <Button className="w-full bg-blue-600 hover:bg-blue-700 h-16 font-black rounded-[2rem] shadow-xl uppercase text-xs tracking-[0.3em]" onClick={() => handleStatusUpdate("shipped")} disabled={isSubmitting || (shippingMethod === 'store' && !selectedRepartidor)}>Confirmar Envío</Button>

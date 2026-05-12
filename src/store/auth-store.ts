@@ -5,6 +5,7 @@ interface User {
     email: string;
     full_name: string;
     role: string;
+    role_id: number;
     is_verified?: boolean;
     permissions?: string[];
 }

@@ -29,7 +29,7 @@ export function TiendaModal({ isOpen, onClose, onConfirm, loading }: TiendaModal
 
     return (
         <Dialog open={isOpen} onOpenChange={!loading ? onClose : undefined}>
-            <DialogContent className="sm:max-w-[600px] w-[95vw] max-h-[90vh] p-0 overflow-hidden flex flex-col rounded-3xl">
+            <DialogContent className="sm:max-w-[600px] w-[95vw] max-h-[90vh] p-0 overflow-hidden flex flex-col rounded-3xl bg-white shadow-2xl">
 
                 {/* Fixed Header */}
                 <div className="p-6 pb-4 border-b border-slate-100 bg-white">
@@ -155,7 +155,7 @@ export function TiendaModal({ isOpen, onClose, onConfirm, loading }: TiendaModal
                             type="button"
                             onClick={handleConfirm}
                             disabled={loading}
-                            className="w-full sm:w-auto h-12 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold px-8"
+                            className="w-full sm:w-auto h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20 font-bold px-8 transition-colors"
                         >
                             {loading ? "Procesando..." : "Entendido, Crear Pedido"}
                         </Button>

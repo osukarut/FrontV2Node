@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 export default function AdminNotificationsPage() {
-    const { token, user } = useAuthStore();
+    const { token, user, hasPermission } = useAuthStore();
     const [notifications, setNotifications] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [markingAll, setMarkingAll] = useState(false);
@@ -75,7 +75,7 @@ export default function AdminNotificationsPage() {
     };
 
     const getRoleLink = (n: any) => {
-        if (user?.role === 'repartidor' || user?.role === 'admin' || user?.role === 'webmaster') {
+        if (hasPermission('shipping:view') || hasPermission('orders:view')) {
             const match = n.message.match(/#(\d+)/);
             if (match && n.title.includes("Envío")) return `/admin/envios?open_order=${match[1]}`;
             if (match && n.title.includes("Venta")) return `/admin/pedidos?search=${match[1]}`;

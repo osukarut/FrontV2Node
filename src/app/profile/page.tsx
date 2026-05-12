@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { SmartProductImage, resolveImageUrl } from "@/components/ui/image-uploader";
+import { useConfigStore } from "@/store/config-store";
+import { CreateReviewDialog } from "@/components/products/create-review-dialog";
 
 const API = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/profile`;
 const UPLOAD_API = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/uploads/`;
@@ -93,6 +95,7 @@ function ProfileContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { user, token, initialize, isSmtpActive } = useAuthStore();
+    const { enableReviews } = useConfigStore();
     const [activeTab, setActiveTab] = useState<TabKey>("profile");
     const [loading, setLoading] = useState(true);
 
@@ -193,9 +196,16 @@ function ProfileContent() {
         if (!token) return;
         try {
             const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/notifications/?limit=20`, { headers: authHeaders(token) });
-            if (!res.ok) throw new Error();
+            if (!res.ok) {
+                // Silently ignore if notifications are disabled or there's an error fetching them,
+                // to avoid alarming the user with red error toasts.
+                console.warn("Could not fetch notifications. Status:", res.status);
+                return;
+            }
             setNotifications(await res.json());
-        } catch { toast.error("Error cargando notificaciones"); }
+        } catch (error) { 
+            console.error("Error cargando notificaciones:", error); 
+        }
     }, [token]);
 
     useEffect(() => {
@@ -241,7 +251,15 @@ function ProfileContent() {
         }
     }, [searchParams, token, fetchOrders]);
 
-    if (!loading && !user) { router.push("/login"); return null; }
+    useEffect(() => {
+        if (!loading && !user) {
+            router.push("/login");
+        }
+    }, [loading, user, router]);
+
+    if (!loading && !user) {
+        return null;
+    }
 
     // ─── Generic profile PATCH helper ───────────────
     const patchProfile = async (body: Record<string, any>) => {
@@ -256,7 +274,7 @@ function ProfileContent() {
         const updated: Profile = await res.json();
         setProfile(updated);
         useAuthStore.getState().setAuth(
-            { id: updated.id, email: updated.email, full_name: updated.full_name, role: updated.role },
+            { id: updated.id, email: updated.email, full_name: updated.full_name, role: updated.role, role_id: useAuthStore.getState().user?.role_id ?? 0 },
             token
         );
         return true;
@@ -792,9 +810,18 @@ function ProfileContent() {
                                                                     <p className="font-semibold text-sm text-slate-800 truncate">{item.products?.name}</p>
                                                                     <p className="text-xs text-slate-400">Cant: {item.quantity} × ${item.unit_price.toLocaleString("es-MX")}</p>
                                                                 </div>
-                                                                <span className="font-bold text-sm text-slate-700">
-                                                                    ${item.subtotal.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
-                                                                </span>
+                                                                <div className="flex flex-col items-end gap-2">
+                                                                    <span className="font-bold text-sm text-slate-700">
+                                                                        ${item.subtotal.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
+                                                                    </span>
+                                                                    {order.shipping_status === 'delivered' && enableReviews && (
+                                                                        <CreateReviewDialog 
+                                                                            productId={item.product_id}
+                                                                            saleId={order.id}
+                                                                            productName={item.products?.name || "Producto"}
+                                                                        />
+                                                                    )}
+                                                                </div>
                                                             </div>
                                                         ))}
                                                     </div>
