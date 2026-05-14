@@ -214,6 +214,35 @@ function ProfileContent() {
         Promise.all([fetchProfile(), fetchOrders(), fetchAddresses(), fetchNotifications()]).finally(() => setLoading(false));
     }, [token, fetchProfile, fetchOrders, fetchAddresses, fetchNotifications]);
 
+    const handleRetryPayment = async (orderId: number) => {
+        if (!token) return;
+        try {
+            toast.loading("Generando link de pago...");
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/sales/online/${orderId}/retry-payment`, {
+                method: "POST",
+                headers: authHeaders(token)
+            });
+            
+            toast.dismiss();
+            
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.detail || "Error al generar link");
+            }
+            
+            const data = await res.json();
+            if (data.init_point) {
+                toast.success("Redirigiendo a Mercado Pago...");
+                window.location.href = data.init_point;
+            } else {
+                toast.error("No se pudo obtener el link de pago");
+            }
+        } catch (error: any) {
+            toast.dismiss();
+            toast.error(error.message || "Error al procesar el pago");
+        }
+    };
+
     // ─── Verificación en segundo plano para Mercado Pago ───
     useEffect(() => {
         const msg = searchParams.get("msg");
@@ -772,7 +801,7 @@ function ProfileContent() {
                                 ) : (
                                     orders.map(order => (
                                         <Card key={order.id} className="rounded-2xl shadow-md border-slate-100 overflow-hidden transition-all hover:shadow-lg">
-                                            <button onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)} className="w-full text-left">
+                                            <div onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)} className="w-full text-left cursor-pointer">
                                                 <CardContent className="py-4 px-5">
                                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                                         <div className="flex items-center gap-3">
@@ -789,6 +818,20 @@ function ProfileContent() {
                                                         <div className="flex items-center gap-2 flex-wrap">
                                                             {paymentBadge(order.payment_status)}
                                                             {shippingBadge(order.shipping_status)}
+                                                            
+                                                            {order.payment_status === 'pending' && order.sale_type === 'online' && (
+                                                                <Button 
+                                                                    size="sm" 
+                                                                    className="h-8 text-xs font-bold bg-primary hover:bg-primary/90 text-white rounded-lg"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation(); // Evitar expandir la tarjeta
+                                                                        handleRetryPayment(order.id);
+                                                                    }}
+                                                                >
+                                                                    Pagar
+                                                                </Button>
+                                                            )}
+
                                                             <span className="font-bold text-slate-800 ml-2">
                                                                 ${order.total_amount.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
                                                             </span>
@@ -796,7 +839,7 @@ function ProfileContent() {
                                                         </div>
                                                     </div>
                                                 </CardContent>
-                                            </button>
+                                            </div>
                                             {expandedOrder === order.id && (
                                                 <div className="border-t border-slate-100 bg-slate-50/50 px-5 py-4">
                                                     <h4 className="text-sm font-bold text-slate-700 mb-3">Productos del pedido</h4>

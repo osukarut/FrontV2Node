@@ -293,7 +293,7 @@ export default function AdminProductsPage() {
                     </div>
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto mt-4 sm:mt-0">
-                    {(useAuthStore.getState().user?.role === 'webmaster' || useAuthStore.getState().hasPermission('bulk_upload:execute')) && (
+                    {useAuthStore.getState().hasPermission('bulk_upload:execute') && (
                         <Button
                             variant="outline"
                             onClick={() => setIsBulkDialogOpen(true)}

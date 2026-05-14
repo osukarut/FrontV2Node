@@ -73,10 +73,11 @@ export function FeaturesCarousel({ slides = [] }: { slides?: HomeFeature[] }) {
                     <CardContent className="p-0 flex flex-col h-full">
                       {slide.image_url && (
                         <div className="w-full h-64 relative overflow-hidden">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <Image
                             src={resolveImageUrl(slide.image_url) || slide.image_url}
                             alt={slide.title}
+                            fill
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                             className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-110 group-hover:rotate-1"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent opacity-90" />

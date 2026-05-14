@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ImageUploader, resolveImageUrl } from "@/components/ui/image-uploader";
 
 export default function DisenoHomePage() {
-    const { user, token } = useAuthStore();
+    const { user, token, hasPermission } = useAuthStore();
     const { fetchConfig, showSpecialties, showFeatures, homeProductsCount, homeProductsViewType } = useConfigStore();
     const router = useRouter();
 
@@ -36,11 +36,10 @@ export default function DisenoHomePage() {
     const [featureSaving, setFeatureSaving] = useState(false);
 
     useEffect(() => {
-        const canAccess = user?.role === 'webmaster' || user?.permissions?.includes('config:home');
-        if (user && !canAccess) {
+        if (user && !hasPermission('config:home')) {
             router.push('/admin');
         }
-    }, [user, router]);
+    }, [user, router, hasPermission]);
 
     useEffect(() => {
         // Sync local state with store when loaded
@@ -148,7 +147,7 @@ export default function DisenoHomePage() {
         }
     };
 
-    const canModify = user?.role === 'webmaster' || user?.permissions?.includes('config:home');
+    const canModify = hasPermission('config:home');
     if (!user || !canModify) return null;
 
     return (

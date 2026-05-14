@@ -23,17 +23,17 @@ import {
 } from '@/components/ui/sidebar';
 
 const ALL_LINKS = [
-  { href: '/admin/dashboard', label: 'Dashboard', icon: Home, roles: ['admin', 'webmaster', 'empleado'] }, // Agregado icon: Home
-  { href: '/admin/ventas', label: 'Pedidos', icon: ShoppingCart, roles: ['admin', 'webmaster', 'empleado'] },
-  { href: '/admin/inventario', label: 'Productos', icon: Package, roles: ['admin', 'webmaster', 'empleado'] },
-  { href: '/admin/usuarios', label: 'Usuarios', icon: Users, roles: ['admin', 'webmaster'] },
-  { href: '/admin/carrusel', label: 'Banners / Carrusel', icon: ImageIcon, roles: ['admin', 'webmaster'], permission: 'config:banners' },
-  { href: '/admin/theme', label: 'SEO & Identidad', icon: Palette, roles: ['admin', 'webmaster'], permission: 'config:theme' },
-  { href: '/admin/diseno-home', label: 'Diseño Home', icon: Monitor, roles: ['admin', 'webmaster'], permission: 'config:home' },
-  { href: '/admin/credenciales', label: 'Config SMTP', icon: Mail, roles: ['admin', 'webmaster'], permission: 'config:smtp' },
-  { href: '/admin/footer', label: 'Footer / Redes', icon: LayoutDashboard, roles: ['admin', 'webmaster'], permission: 'social:manage' },
-  { href: '/admin/metodos-pago', label: 'Métodos de Pago', icon: Settings, roles: ['admin', 'webmaster'], permission: 'config:payments' },
-  { href: '/admin/permissions', label: 'Gestión Permisos', icon: Settings, roles: ['admin', 'webmaster'], permission: 'permissions:manage' },
+  { href: '/admin/dashboard', label: 'Dashboard', icon: Home, permission: 'stats:view' },
+  { href: '/admin/ventas', label: 'Pedidos', icon: ShoppingCart, permission: 'orders:view' },
+  { href: '/admin/inventario', label: 'Productos', icon: Package, permission: 'products:view' },
+  { href: '/admin/usuarios', label: 'Usuarios', icon: Users, permission: 'users:view' },
+  { href: '/admin/carrusel', label: 'Banners / Carrusel', icon: ImageIcon, permission: 'config:banners' },
+  { href: '/admin/theme', label: 'SEO & Identidad', icon: Palette, permission: 'config:theme' },
+  { href: '/admin/diseno-home', label: 'Diseño Home', icon: Monitor, permission: 'config:home' },
+  { href: '/admin/credenciales', label: 'Config SMTP', icon: Mail, permission: 'config:smtp' },
+  { href: '/admin/footer', label: 'Footer / Redes', icon: LayoutDashboard, permission: 'config:site' },
+  { href: '/admin/metodos-pago', label: 'Métodos de Pago', icon: Settings, permission: 'config:payments' },
+  { href: '/admin/permissions', label: 'Gestión Permisos', icon: Settings, permission: 'permissions:manage' },
 ];
 
 export function AdminNav({ isMobile = false }: { isMobile?: boolean }) {
@@ -42,9 +42,7 @@ export function AdminNav({ isMobile = false }: { isMobile?: boolean }) {
 
   const hasPermission = (link: any) => {
     if (!user) return false;
-    if (user.role === 'webmaster') return true;
     if (link.permission && user.permissions?.includes(link.permission)) return true;
-    if (link.roles?.includes(user.role)) return true;
     return false;
   };
 

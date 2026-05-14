@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useAuthStore } from "@/store/auth-store";
 import { useConfigStore } from "@/store/config-store";
 import { useWishlistStore } from "@/store/wishlist-store";
@@ -108,8 +109,15 @@ export function Header() {
         <div className="flex items-center gap-4">
           {/* Logo */}
           <Link href="/" className="transition-opacity hover:opacity-90 flex items-center h-full">
-            {logoUrl ? (
-              <img src={resolveImageUrl(logoUrl) || logoUrl} alt={`Logo ${siteName}`} className="max-h-12 w-auto object-contain" />
+              {logoUrl ? (
+              <Image 
+                src={resolveImageUrl(logoUrl) || logoUrl} 
+                alt={`Logo ${siteName}`} 
+                width={200} 
+                height={48} 
+                priority
+                className="max-h-12 w-auto object-contain" 
+              />
             ) : (
               <div className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">
                 {siteName}<span className="text-slate-400 font-light text-1xl sm:text-2xl">.shop</span>

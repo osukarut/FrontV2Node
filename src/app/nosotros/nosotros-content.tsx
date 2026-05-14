@@ -34,6 +34,7 @@ export function NosotrosContent({ layout }: NosotrosContentProps) {
                                 src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=1000"
                                 alt="Athena Fashion"
                                 fill
+                                sizes="(max-width: 768px) 100vw, 50vw"
                                 className="object-cover"
                             />
                         </div>
@@ -125,6 +126,7 @@ export function NosotrosContent({ layout }: NosotrosContentProps) {
                         src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=2000"
                         alt="Medical innovation"
                         fill
+                        sizes="100vw"
                         className="object-cover"
                         priority
                     />
@@ -161,6 +163,7 @@ export function NosotrosContent({ layout }: NosotrosContentProps) {
                                 src="https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&q=80&w=2000"
                                 alt="Professional dental equipment"
                                 fill
+                                sizes="(max-width: 768px) 100vw, 50vw"
                                 className="object-cover"
                             />
                         </div>

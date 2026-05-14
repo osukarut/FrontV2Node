@@ -13,4 +13,22 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+// Manejador Global de Respuestas (Intercepción de 401)
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response?.status === 401) {
+            console.warn("Sesión caducada. Redirigiendo a login...");
+            const auth = useAuthStore.getState();
+            if (auth.token) {
+                auth.logout();
+                if (typeof window !== 'undefined') {
+                    window.location.href = '/login';
+                }
+            }
+        }
+        return Promise.reject(error);
+    }
+);
+
 export default api;

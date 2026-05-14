@@ -39,9 +39,13 @@ function SuccessContent() {
                 const res = await fetch(url.toString());
                 if (res.ok) {
                     const data = await res.json();
-                    if (data.status === "approved") {
-                        console.log("✅ Pago validado exitosamente");
+                    // Vaciamos el carrito si el pago está aprobado o pendiente (como en OXXO o transferencia)
+                    // No lo vaciamos si fue rechazado para permitir reintento.
+                    if (data.status === "approved" || data.status === "pending" || data.status === "in_process") {
+                        console.log(`✅ Pago validado con estado: ${data.status}`);
                         if (data.sale_id) setVerifiedSaleId(data.sale_id.toString());
+                        
+                        localStorage.setItem('biosani_cart', '[]');
                         clearCart();
                     }
                 }

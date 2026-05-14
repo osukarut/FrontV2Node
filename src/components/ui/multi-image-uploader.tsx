@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Upload, X, GripVertical, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 import { SmartProductImage, resolveImageUrl, ProductImagePlaceholder } from "@/components/ui/image-uploader";
+import { useAuthStore } from "@/store/auth-store";
 
 const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}`;
 
@@ -30,6 +31,7 @@ export function MultiImageUploader({
     onChange,
     maxImages = 10,
 }: MultiImageUploaderProps) {
+    const { token } = useAuthStore();
     const [uploading, setUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -56,6 +58,7 @@ export function MultiImageUploader({
 
                 const res = await fetch(`${API_BASE}/api/v1/uploads/`, {
                     method: "POST",
+                    headers: { "Authorization": `Bearer ${token}` },
                     body: form,
                 });
 
@@ -75,7 +78,10 @@ export function MultiImageUploader({
                 if (productId) {
                     const saveRes = await fetch(`${API_BASE}/api/v1/inventory/${productId}/images`, {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
+                        headers: { 
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
                         body: JSON.stringify({
                             image_url: data.url,
                             sort_order: images.length + newImages.length,
@@ -99,7 +105,7 @@ export function MultiImageUploader({
             setUploading(false);
             if (fileInputRef.current) fileInputRef.current.value = "";
         }
-    }, [images, maxImages, onChange, productId]);
+    }, [images, maxImages, onChange, productId, token]);
 
     const handleRemove = useCallback(async (index: number) => {
         const img = images[index];
@@ -109,6 +115,7 @@ export function MultiImageUploader({
             try {
                 await fetch(`${API_BASE}/api/v1/inventory/${productId}/images/${img.id}`, {
                     method: "DELETE",
+                    headers: { "Authorization": `Bearer ${token}` },
                 });
             } catch {
                 // Ignorar error de server, borrar localmente igual
@@ -120,7 +127,7 @@ export function MultiImageUploader({
             sort_order: i,
         }));
         onChange(updated);
-    }, [images, onChange, productId]);
+    }, [images, onChange, productId, token]);
 
     const moveImage = useCallback((from: number, to: number) => {
         if (to < 0 || to >= images.length) return;
@@ -135,11 +142,14 @@ export function MultiImageUploader({
             const imageIds = reordered.filter(img => img.id).map(img => img.id!);
             fetch(`${API_BASE}/api/v1/inventory/${productId}/images/reorder`, {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                headers: { 
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
                 body: JSON.stringify({ image_ids: imageIds }),
             }).catch(() => { });
         }
-    }, [images, onChange, productId]);
+    }, [images, onChange, productId, token]);
 
     return (
         <div className="space-y-3">

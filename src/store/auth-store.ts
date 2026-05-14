@@ -85,9 +85,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     hasPermission: (code: string) => {
         const { user } = get();
         if (!user) return false;
-        // El webmaster siempre tiene todos los permisos por si acaso falla el sync, 
-        // pero preferimos checar el array.
-        if (user.role === 'webmaster') return true; 
         return user.permissions?.includes(code) || false;
     }
 }));

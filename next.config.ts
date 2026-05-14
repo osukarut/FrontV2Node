@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === 'production';
-const apiDestination = isProd
-  ? 'https://api.tiendaenlineabiosani.com/api/v1/:path*'
-  : 'http://127.0.0.1:3001/api/v1/:path*';
+// Forzamos que apunte a local para pruebas de rendimiento en modo producción local
+const apiDestination = 'http://127.0.0.1:3001/api/v1/:path*';
 
 const nextConfig: NextConfig = {
   output: 'standalone', // Genera un servidor Node.js auto-contenido (Ideal para IIS)

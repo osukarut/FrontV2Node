@@ -40,6 +40,21 @@ const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}`;
 export function resolveImageUrl(imageUrl?: string | null): string | null {
     if (!imageUrl || imageUrl === "null" || imageUrl === "undefined") return null;
     
+    // 1. Validación dinámica para URLs externas inválidas
+    if (imageUrl.startsWith("http")) {
+        try {
+            const urlObj = new URL(imageUrl);
+            const allowedDomains = [
+                "api.tiendaenlineabiosani.com", "placehold.co", "images.unsplash.com",
+                "picsum.photos", "logolook.net", "http2.mlstatic.com", "localhost", "127.0.0.1"
+            ];
+            if (!allowedDomains.includes(urlObj.hostname)) return null;
+            return imageUrl;
+        } catch (e) {
+            return null; // URL malformada
+        }
+    }
+
     // Limpiar espacios y normalizar base URL (quitar slash final si existe)
     let base = API_BASE.trim();
     if (base.endsWith("/")) base = base.slice(0, -1);
@@ -318,12 +333,16 @@ export function SmartProductImage({ imageUrl, alt, className, fill, width, heigh
         return <ProductImagePlaceholder className={className} />;
     }
 
-    if (fill) {
+    // Si no se especifica width/height y no se forza fill, asumimos fill si no hay dimensiones
+    const shouldFill = fill || (!width && !height);
+
+    if (shouldFill) {
         return (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
                 src={resolved}
                 alt={alt}
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 className={className}
                 onError={() => setError(true)}
             />
@@ -331,8 +350,7 @@ export function SmartProductImage({ imageUrl, alt, className, fill, width, heigh
     }
 
     return (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
             src={resolved}
             alt={alt}
             width={width}

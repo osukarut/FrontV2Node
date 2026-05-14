@@ -5,6 +5,7 @@ import { type Product } from '@/components/products/product-grid';
 import { useToast } from '@/hooks/use-toast';
 import { useConfigStore } from '@/store/config-store';
 import { useAuthStore } from '@/store/auth-store';
+import api from '@/lib/api';
 
 // Types
 export interface CartItem extends Product {
@@ -120,14 +121,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
       // Sync to backend (Debounced 2 segundos) para el Motor de Retención (CRM)
       const timeout = setTimeout(() => {
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/cart/sync`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify({ sessionId, items: state.items })
-        }).catch(err => console.error("Sync error", err));
+        // Usamos nuestro objeto 'api' para que el interceptor global maneje los 401
+        api.post('/api/v1/cart/sync', { 
+            sessionId, 
+            items: state.items 
+        }).catch(err => {
+            // El interceptor ya maneja el 401, aquí solo logueamos otros errores
+            if (err.response?.status !== 401) {
+                console.error("Error sincronizando carrito:", err);
+            }
+        });
       }, 2000);
 
       return () => clearTimeout(timeout);
@@ -135,6 +138,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [state.items, isHydrated, token]);
 
   const addToCart = (product: Product, quantity = 1) => {
+    // Bloqueo de seguridad: Si no hay token, mandamos a login
+    if (!token) {
+        if (typeof window !== 'undefined') {
+            window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname);
+        }
+        return;
+    }
     dispatch({ type: 'ADD_ITEM', payload: { product, quantity } });
   };
 

@@ -339,19 +339,15 @@ export default function CheckoutPage() {
             if (data.init_point) {
                 toast.success("Redirigiendo a pasarela de pago segura de Mercado Pago...");
                 
-                // Vaciamos el carrito ANTES de salir de la página
-                // Así, si el cliente da "Atrás" desde MP, su carrito estará vacío y no duplicará la compra.
-                clearCart();
+                // Ya no vaciamos el carrito aquí para permitir que si el pago falla o se cancela,
+                // el usuario aún tenga sus productos en el carrito.
+                // Se vaciará en la página de éxito si el estado es aprobado, pendiente o en proceso.
                 
                 // Opción A: Abrir en la misma pestaña (Recomendado para evitar bloqueadores de popups)
                 window.location.href = data.init_point;
-
-                /* 
-                Opción B: Abrir en pestaña nueva si lo prefieres:
-                window.open(data.init_point, '_blank');
-                */
             } else {
                 toast.success("Pedido creado correctamente");
+                localStorage.setItem('biosani_cart', '[]');
                 clearCart();
                 // Redirigir a la página de éxito también para pagos en tienda
                 router.push(`/checkout/success?sale_id=${data.sale_id || data.id}&status=pending&payment_method=tienda&external_reference=${data.sale_id || data.id}`);
