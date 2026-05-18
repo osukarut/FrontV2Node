@@ -102,7 +102,7 @@ export default function AdminUsersPage() {
     }, [token, page, debouncedSearch]);
 
     const handleSave = async () => {
-        if (!editingUser?.email || !editingUser?.role) {
+        if (!editingUser?.email || !editingUser?.role_id) {
             toast.error("Email y Rol son requeridos");
             return;
         }
@@ -114,9 +114,13 @@ export default function AdminUsersPage() {
                 : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/admin-create-user`;
             
             const method = isEditing ? "PUT" : "POST";
-            const body = isEditing 
-                ? editingUser 
-                : { ...editingUser, password: newPassword };
+            const payload = {
+                email: editingUser.email,
+                full_name: editingUser.full_name,
+                role_id: Number(editingUser.role_id),
+                is_active: editingUser.is_active !== undefined ? editingUser.is_active : true,
+                ...(isEditing ? {} : { password: newPassword })
+            };
 
             if (!isEditing && !newPassword) {
                 toast.error("La contraseña es obligatoria para nuevos usuarios");
@@ -129,7 +133,7 @@ export default function AdminUsersPage() {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
                 },
-                body: JSON.stringify(body)
+                body: JSON.stringify(payload)
             });
 
             if (res.ok) {
