@@ -2,7 +2,7 @@
 
 import { useAuthStore } from '@/store/auth-store';
 import { useConfigStore } from '@/store/config-store';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Bell, Menu, X, Package, LogOut, UserCircle, LayoutDashboard, Search, ShoppingCart, Truck, Mail, Settings, MessageSquare, Star, Image, Layout, Palette, ShieldCheck, CreditCard, Tag, TrendingUp } from "lucide-react";
@@ -108,7 +108,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         return "/admin/notificaciones";
     }, [user?.role]);
 
-    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const pathname = usePathname();
 
     const routePermissions: Record<string, string> = {
         '/admin/productos': 'products:view',
@@ -259,8 +259,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return (
         <div className="min-h-screen bg-slate-50 flex overflow-hidden relative">
             {/* Sidebar / Menú Lateral (Desktop) */}
-            <aside className="fixed inset-y-0 left-0 z-50 w-64 glass-dark text-white flex-col transform transition-transform duration-300 ease-in-out hidden lg:flex lg:relative lg:translate-x-0 shadow-2xl shadow-blue-900/20">
-                <div className="p-8 border-b border-white/5">
+            <aside className="h-screen sticky top-0 w-64 glass-dark text-white flex flex-col flex-shrink-0 z-50 transform transition-transform duration-300 ease-in-out hidden lg:flex shadow-2xl shadow-blue-900/20">
+                <div className="p-8 border-b border-white/5 flex items-center justify-between">
                     {logoUrl ? (
                         <div className="flex flex-col gap-4">
                             <div className="w-16 h-16 bg-white rounded-2xl p-2 shadow-lg shadow-blue-500/20 flex items-center justify-center">
@@ -271,6 +271,54 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     ) : (
                         <h2 className="text-2xl font-bold tracking-tight">{siteName} <span className="font-light text-blue-400">Admin</span></h2>
                     )}
+
+                    {/* Campana de Notificaciones en el Sidebar (Desktop) */}
+                    <div className="relative">
+                        <button
+                            onClick={(e) => { e.preventDefault(); setIsNotifOpen(!isNotifOpen); }}
+                            className={`relative w-10 h-10 flex items-center justify-center rounded-xl transition-all ${isNotifOpen ? 'bg-blue-600 text-white shadow-lg' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}
+                        >
+                            <Bell className="h-5 w-5" />
+                            {unreadCount > 0 && (
+                                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-black border-2 border-slate-900">
+                                    {unreadCount}
+                                </span>
+                            )}
+                        </button>
+                        {isNotifOpen && (
+                            <>
+                                <div className="fixed inset-0 z-[100]" onClick={() => setIsNotifOpen(false)} />
+                                <div className="absolute left-0 mt-2 w-80 bg-white border border-slate-200 text-slate-900 rounded-2xl shadow-2xl z-[101] overflow-hidden flex flex-col max-h-[80vh]">
+                                    <div className="p-4 bg-slate-50 border-b flex items-center justify-between">
+                                        <span className="font-black text-[10px] uppercase tracking-widest text-slate-500">Notificaciones</span>
+                                        <button onClick={() => setIsNotifOpen(false)} className="p-1 text-slate-400 hover:text-slate-600">
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                    <div className="overflow-y-auto p-2 custom-scrollbar">
+                                        {isLoadingNotifs ? (
+                                            <div className="p-8 text-center text-slate-400 text-xs">Cargando...</div>
+                                        ) : notifications.length === 0 ? (
+                                            <div className="p-8 text-center text-slate-400 text-sm italic">No hay mensajes nuevos</div>
+                                        ) : (
+                                            notifications.map(n => (
+                                                <Link
+                                                    href={getRoleLink(n)}
+                                                    prefetch={false}
+                                                    key={n.id}
+                                                    onClick={() => { !n.is_read && markAsRead(n.id); setIsNotifOpen(false); }}
+                                                    className={`block p-4 rounded-xl mb-1 hover:bg-slate-50 transition-colors border ${!n.is_read ? 'bg-blue-50 border-blue-100' : 'border-transparent'}`}
+                                                >
+                                                    <p className="text-xs font-black text-slate-900 uppercase tracking-tight">{n.title}</p>
+                                                    <p className="text-xs text-slate-600 line-clamp-2 mt-1">{n.message}</p>
+                                                </Link>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                    </div>
                 </div>
 
                 <nav className="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto custom-scrollbar">
@@ -284,7 +332,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     {GROWTH_NAV.map(item => renderNavItem(item))}
                 </nav>
 
-                <div className="p-6 border-t border-white/5 space-y-4">
+                <div className="p-6 border-t border-white/5 space-y-4 flex-shrink-0">
+                    {/* Botón Ir a la Tienda Integrado en Sidebar */}
+                    <Link
+                        href="/"
+                        prefetch={false}
+                        className="flex w-full items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-black uppercase tracking-widest bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white border border-white/5 transition-all"
+                    >
+                        <ShoppingCart className="h-4 w-4" />
+                        Ir a la Tienda
+                    </Link>
+
                     <div className="flex items-center gap-3 px-2">
                         <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-blue-400 flex items-center justify-center font-black text-white shadow-lg">
                             {user?.full_name?.charAt(0).toUpperCase()}
@@ -351,63 +409,34 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             {/* Main Content */}
             <main className="flex-1 flex flex-col h-screen overflow-hidden w-full relative">
-                <header className="h-16 lg:h-20 glass border-b border-slate-200 flex items-center justify-between px-4 lg:px-10 flex-shrink-0 z-10 shadow-sm">
+                {/* Header Superior solo visible en Móviles */}
+                <header className="h-16 glass border-b border-slate-200 flex items-center justify-between px-4 flex-shrink-0 z-10 shadow-sm lg:hidden">
                     <div className="flex items-center gap-3">
-                        <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"><Menu className="h-5 w-5" /></button>
+                        <button onClick={() => setIsMobileMenuOpen(true)} className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                            <Menu className="h-5 w-5" />
+                        </button>
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-blue-600 lg:hidden">Biosäni Hub</span>
-                            <h1 className="text-sm lg:text-lg font-black text-slate-800 uppercase tracking-tight">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-blue-600">Biosäni Hub</span>
+                            <h1 className="text-sm font-black text-slate-800 uppercase tracking-tight">
                                 {GENERAL_NAV.find(i => pathname === i.href)?.label || GROWTH_NAV.find(i => pathname === i.href)?.label || "Administración"}
                             </h1>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3 lg:gap-4">
+                    <div className="flex items-center gap-3">
                         <div className="relative">
                             <button
                                 onClick={(e) => { e.preventDefault(); setIsNotifOpen(!isNotifOpen); }}
-                                className={`relative w-9 h-9 lg:w-10 lg:h-10 flex items-center justify-center rounded-xl transition-all ${isNotifOpen ? 'bg-blue-600 text-white shadow-lg' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                                className={`relative w-9 h-9 flex items-center justify-center rounded-xl transition-all ${isNotifOpen ? 'bg-blue-600 text-white shadow-lg' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                             >
-                                <Bell className="h-4 w-4 lg:h-5 lg:h-5" />
+                                <Bell className="h-4 w-4" />
                                 {unreadCount > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-black border-2 border-white">{unreadCount}</span>}
                             </button>
-                            {isNotifOpen && (
-                                <>
-                                    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm z-[100]" onClick={() => setIsNotifOpen(false)} />
-                                    <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-20 sm:top-full mt-2 sm:w-80 bg-white border rounded-2xl shadow-2xl z-[101] overflow-hidden flex flex-col max-h-[80vh]">
-                                        <div className="p-4 bg-slate-50 border-b flex items-center justify-between">
-                                            <span className="font-black text-[10px] uppercase tracking-widest text-slate-500">Notificaciones</span>
-                                            <button onClick={() => setIsNotifOpen(false)} className="p-1"><X className="h-4 w-4" /></button>
-                                        </div>
-                                        <div className="overflow-y-auto p-2 custom-scrollbar">
-                                            {isLoadingNotifs ? (
-                                                <div className="p-8 text-center text-slate-400 text-xs">Cargando...</div>
-                                            ) : notifications.length === 0 ? (
-                                                <div className="p-8 text-center text-slate-400 text-sm italic">No hay mensajes nuevos</div>
-                                            ) : (
-                                                notifications.map(n => (
-                                                    <Link
-                                                        href={getRoleLink(n)}
-                                                        prefetch={false}
-                                                        key={n.id}
-                                                        onClick={() => { !n.is_read && markAsRead(n.id); setIsNotifOpen(false); }}
-                                                        className={`block p-4 rounded-xl mb-1 hover:bg-slate-50 transition-colors border ${!n.is_read ? 'bg-blue-50 border-blue-100' : 'border-transparent'}`}
-                                                    >
-                                                        <p className="text-xs font-black text-slate-900 uppercase tracking-tight">{n.title}</p>
-                                                        <p className="text-xs text-slate-600 line-clamp-2 mt-1">{n.message}</p>
-                                                    </Link>
-                                                ))
-                                            )}
-                                        </div>
-                                    </div>
-                                </>
-                            )}
                         </div>
-                        <Link href="/" className="hidden sm:flex text-xs font-black uppercase tracking-widest bg-slate-900 text-white px-4 py-2.5 rounded-xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20">Tienda</Link>
-                        <div className="w-8 h-8 lg:hidden rounded-lg bg-blue-600 flex items-center justify-center font-black text-white text-xs">
-                            {user?.full_name?.charAt(0).toUpperCase()}
-                        </div>
+                        <Link href="/" className="text-xs font-black uppercase tracking-widest bg-slate-900 text-white p-2 rounded-xl">Tienda</Link>
                     </div>
                 </header>
+
+                {/* Área de Contenido Principal (100% Homogénea en Desktop) */}
                 <div className="flex-1 overflow-auto p-4 lg:p-10 bg-[#f8fafc] custom-scrollbar">
                     <div className="max-w-[1600px] mx-auto">
                         {children}

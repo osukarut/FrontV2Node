@@ -94,6 +94,7 @@ export default function CheckoutPage() {
     const [shippingCost, setShippingCost] = useState(0);
     const [shippingReason, setShippingReason] = useState("");
     const [saveNewAddress, setSaveNewAddress] = useState(false);
+    const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
     const [paymentConfig, setPaymentConfig] = useState<{
         mercadopago: { is_active: boolean; public_key: string | null; is_sandbox: boolean };
@@ -167,6 +168,7 @@ export default function CheckoutPage() {
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                             subtotal: cartSubtotal,
+                            zip: zipCode,
                             zip_code: zipCode
                         })
                     });
@@ -237,9 +239,42 @@ export default function CheckoutPage() {
 
         if (!pickupInStore) {
             if (selectedAddressId === "new") {
-                if (!shippingData.full_name || !shippingData.street || !shippingData.ext_number || !shippingData.neighborhood || !shippingData.city || !shippingData.state || !shippingData.zip_code || !shippingData.phone) {
-                    toast.error("Por favor completa todos los campos obligatorios (*) para el envío");
+                const errors: Record<string, string> = {};
+                if (!shippingData.full_name?.trim()) errors.full_name = "El nombre de quien recibe es obligatorio";
+                if (!shippingData.street?.trim()) errors.street = "La calle es obligatoria";
+                if (!shippingData.ext_number?.trim()) errors.ext_number = "El número exterior es obligatorio";
+                if (!shippingData.neighborhood?.trim()) errors.neighborhood = "La colonia es obligatoria";
+                if (!shippingData.city?.trim()) errors.city = "La ciudad/municipio es obligatoria";
+                if (!shippingData.state?.trim()) errors.state = "El estado es obligatorio";
+
+                const zipTrim = shippingData.zip_code?.trim() || "";
+                if (!zipTrim) {
+                    errors.zip_code = "El código postal es obligatorio";
+                } else if (!/^\d{5}$/.test(zipTrim)) {
+                    errors.zip_code = "El código postal debe tener 5 dígitos numéricos";
+                }
+
+                const phoneTrim = shippingData.phone?.trim() || "";
+                if (!phoneTrim) {
+                    errors.phone = "El teléfono es obligatorio";
+                } else if (!/^\d{10}$/.test(phoneTrim.replace(/\s+/g, ""))) {
+                    errors.phone = "El teléfono debe tener 10 dígitos numéricos";
+                }
+
+                setFormErrors(errors);
+
+                if (Object.keys(errors).length > 0) {
+                    toast.error("Por favor completa los campos obligatorios indicados en el formulario");
                     setLoading(false);
+                    
+                    const firstErrorField = Object.keys(errors)[0];
+                    const inputElement = document.getElementById(firstErrorField) || document.getElementsByName(firstErrorField)[0];
+                    if (inputElement) {
+                        inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        setTimeout(() => {
+                            (inputElement as HTMLElement).focus();
+                        }, 300);
+                    }
                     return;
                 }
                 if (saveNewAddress) {
@@ -429,35 +464,51 @@ export default function CheckoutPage() {
                             {(selectedAddressId === "new" || addresses.length === 0) && (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5 pt-4">
                                     <div className="space-y-1.5 sm:col-span-2">
-                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Nombre Completo de quien recibe *</Label>
+                                        <Label className={`text-xs uppercase tracking-wider font-semibold transition-colors ${formErrors.full_name ? 'text-red-500' : 'text-slate-500'}`}>Nombre Completo de quien recibe *</Label>
                                         <Input
-                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            id="full_name"
+                                            className={`h-12 bg-slate-50 rounded-xl transition-all focus-visible:ring-primary/20 ${formErrors.full_name ? 'border-red-500 ring-2 ring-red-100 bg-red-50/10' : 'border-slate-200'}`}
                                             placeholder="Juan Pérez"
                                             value={shippingData.full_name}
-                                            onChange={e => setShippingData({ ...shippingData, full_name: e.target.value })}
+                                            onChange={e => {
+                                                setShippingData({ ...shippingData, full_name: e.target.value });
+                                                if (formErrors.full_name) setFormErrors({ ...formErrors, full_name: "" });
+                                            }}
                                         />
+                                        {formErrors.full_name && <span className="text-[11px] text-red-500 font-medium block animate-fade-in">{formErrors.full_name}</span>}
                                     </div>
                                     <div className="space-y-1.5 sm:col-span-2">
-                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Calle *</Label>
+                                        <Label className={`text-xs uppercase tracking-wider font-semibold transition-colors ${formErrors.street ? 'text-red-500' : 'text-slate-500'}`}>Calle *</Label>
                                         <Input
-                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            id="street"
+                                            className={`h-12 bg-slate-50 rounded-xl transition-all focus-visible:ring-primary/20 ${formErrors.street ? 'border-red-500 ring-2 ring-red-100 bg-red-50/10' : 'border-slate-200'}`}
                                             placeholder="Av. Juárez"
                                             value={shippingData.street}
-                                            onChange={e => setShippingData({ ...shippingData, street: e.target.value })}
+                                            onChange={e => {
+                                                setShippingData({ ...shippingData, street: e.target.value });
+                                                if (formErrors.street) setFormErrors({ ...formErrors, street: "" });
+                                            }}
                                         />
+                                        {formErrors.street && <span className="text-[11px] text-red-500 font-medium block animate-fade-in">{formErrors.street}</span>}
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Núm. Ext *</Label>
+                                        <Label className={`text-xs uppercase tracking-wider font-semibold transition-colors ${formErrors.ext_number ? 'text-red-500' : 'text-slate-500'}`}>Núm. Ext *</Label>
                                         <Input
-                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            id="ext_number"
+                                            className={`h-12 bg-slate-50 rounded-xl transition-all focus-visible:ring-primary/20 ${formErrors.ext_number ? 'border-red-500 ring-2 ring-red-100 bg-red-50/10' : 'border-slate-200'}`}
                                             placeholder="123"
                                             value={shippingData.ext_number}
-                                            onChange={e => setShippingData({ ...shippingData, ext_number: e.target.value })}
+                                            onChange={e => {
+                                                setShippingData({ ...shippingData, ext_number: e.target.value });
+                                                if (formErrors.ext_number) setFormErrors({ ...formErrors, ext_number: "" });
+                                            }}
                                         />
+                                        {formErrors.ext_number && <span className="text-[11px] text-red-500 font-medium block animate-fade-in">{formErrors.ext_number}</span>}
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Núm. Int (Opcional)</Label>
                                         <Input
+                                            id="int_number"
                                             className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
                                             placeholder="4B"
                                             value={shippingData.int_number}
@@ -465,53 +516,78 @@ export default function CheckoutPage() {
                                         />
                                     </div>
                                     <div className="space-y-1.5 sm:col-span-2">
-                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Colonia / Barrio *</Label>
+                                        <Label className={`text-xs uppercase tracking-wider font-semibold transition-colors ${formErrors.neighborhood ? 'text-red-500' : 'text-slate-500'}`}>Colonia / Barrio *</Label>
                                         <Input
-                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            id="neighborhood"
+                                            className={`h-12 bg-slate-50 rounded-xl transition-all focus-visible:ring-primary/20 ${formErrors.neighborhood ? 'border-red-500 ring-2 ring-red-100 bg-red-50/10' : 'border-slate-200'}`}
                                             placeholder="Centro"
                                             value={shippingData.neighborhood}
-                                            onChange={e => setShippingData({ ...shippingData, neighborhood: e.target.value })}
+                                            onChange={e => {
+                                                setShippingData({ ...shippingData, neighborhood: e.target.value });
+                                                if (formErrors.neighborhood) setFormErrors({ ...formErrors, neighborhood: "" });
+                                            }}
                                         />
+                                        {formErrors.neighborhood && <span className="text-[11px] text-red-500 font-medium block animate-fade-in">{formErrors.neighborhood}</span>}
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Código Postal *</Label>
+                                        <Label className={`text-xs uppercase tracking-wider font-semibold transition-colors ${formErrors.zip_code ? 'text-red-500' : 'text-slate-500'}`}>Código Postal *</Label>
                                         <Input
-                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20 font-mono text-sm"
+                                            id="zip_code"
+                                            className={`h-12 bg-slate-50 rounded-xl transition-all focus-visible:ring-primary/20 font-mono text-sm ${formErrors.zip_code ? 'border-red-500 ring-2 ring-red-100 bg-red-50/10' : 'border-slate-200'}`}
                                             placeholder="12345"
                                             value={shippingData.zip_code}
-                                            onChange={e => setShippingData({ ...shippingData, zip_code: e.target.value })}
+                                            onChange={e => {
+                                                setShippingData({ ...shippingData, zip_code: e.target.value });
+                                                if (formErrors.zip_code) setFormErrors({ ...formErrors, zip_code: "" });
+                                            }}
                                         />
+                                        {formErrors.zip_code && <span className="text-[11px] text-red-500 font-medium block animate-fade-in">{formErrors.zip_code}</span>}
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Ciudad / Municipio *</Label>
+                                        <Label className={`text-xs uppercase tracking-wider font-semibold transition-colors ${formErrors.city ? 'text-red-500' : 'text-slate-500'}`}>Ciudad / Municipio *</Label>
                                         <Input
-                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            id="city"
+                                            className={`h-12 bg-slate-50 rounded-xl transition-all focus-visible:ring-primary/20 ${formErrors.city ? 'border-red-500 ring-2 ring-red-100 bg-red-50/10' : 'border-slate-200'}`}
                                             placeholder="Ciudad"
                                             value={shippingData.city}
-                                            onChange={e => setShippingData({ ...shippingData, city: e.target.value })}
+                                            onChange={e => {
+                                                setShippingData({ ...shippingData, city: e.target.value });
+                                                if (formErrors.city) setFormErrors({ ...formErrors, city: "" });
+                                            }}
                                         />
+                                        {formErrors.city && <span className="text-[11px] text-red-500 font-medium block animate-fade-in">{formErrors.city}</span>}
                                     </div>
                                     <div className="space-y-1.5 sm:col-span-2">
-                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Estado *</Label>
+                                        <Label className={`text-xs uppercase tracking-wider font-semibold transition-colors ${formErrors.state ? 'text-red-500' : 'text-slate-500'}`}>Estado *</Label>
                                         <select
-                                            className="w-full h-12 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                                            id="state"
+                                            className={`w-full h-12 rounded-xl border bg-slate-50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 ${formErrors.state ? 'border-red-500 ring-2 ring-red-100 bg-red-50/10' : 'border-slate-200'}`}
                                             value={shippingData.state}
-                                            onChange={e => setShippingData({ ...shippingData, state: e.target.value })}
+                                            onChange={e => {
+                                                setShippingData({ ...shippingData, state: e.target.value });
+                                                if (formErrors.state) setFormErrors({ ...formErrors, state: "" });
+                                            }}
                                         >
                                             {STATES.map(s => (
                                                 <option key={s.value} value={s.value} disabled={s.value === ""}>{s.label}</option>
                                             ))}
                                         </select>
+                                        {formErrors.state && <span className="text-[11px] text-red-500 font-medium block animate-fade-in">{formErrors.state}</span>}
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Teléfono *</Label>
+                                        <Label className={`text-xs uppercase tracking-wider font-semibold transition-colors ${formErrors.phone ? 'text-red-500' : 'text-slate-500'}`}>Teléfono *</Label>
                                         <Input
-                                            className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-primary/20"
+                                            id="phone"
+                                            className={`h-12 bg-slate-50 rounded-xl transition-all focus-visible:ring-primary/20 ${formErrors.phone ? 'border-red-500 ring-2 ring-red-100 bg-red-50/10' : 'border-slate-200'}`}
                                             placeholder="55 1234 5678"
                                             value={shippingData.phone}
-                                            onChange={e => setShippingData({ ...shippingData, phone: e.target.value })}
+                                            onChange={e => {
+                                                setShippingData({ ...shippingData, phone: e.target.value });
+                                                if (formErrors.phone) setFormErrors({ ...formErrors, phone: "" });
+                                            }}
                                             required
                                         />
+                                        {formErrors.phone && <span className="text-[11px] text-red-500 font-medium block animate-fade-in">{formErrors.phone}</span>}
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Etiqueta (Ej. Casa)</Label>

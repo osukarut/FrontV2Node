@@ -30,6 +30,7 @@ interface Category {
     description: string;
     image_url?: string;
     parent_category_id?: number;
+    is_protected?: boolean;
 }
 
 export default function AdminCategoriesPage() {
@@ -98,8 +99,8 @@ export default function AdminCategoriesPage() {
         }
     };
 
-    const handleDelete = async (id: number, name: string) => {
-        if (["dental", "médico", "medico"].includes(name.toLowerCase())) {
+    const handleDelete = async (id: number, name: string, is_protected?: boolean) => {
+        if (is_protected) {
             toast.error("Las categorías principales no se pueden borrar");
             return;
         }
@@ -141,7 +142,7 @@ export default function AdminCategoriesPage() {
                     </div>
                 </div>
                 <Button
-                    onClick={() => { setEditingCategory({ name: "", slug: "", description: "", image_url: "", parent_category_id: undefined }); setIsDialogOpen(true); }}
+                    onClick={() => { setEditingCategory({ name: "", slug: "", description: "", image_url: "", parent_category_id: undefined, is_protected: false }); setIsDialogOpen(true); }}
                     className="bg-indigo-600 hover:bg-indigo-700 h-11 px-6 rounded-xl shadow-lg shadow-indigo-100"
                 >
                     <Plus className="mr-2 h-5 w-5" />
@@ -194,7 +195,7 @@ export default function AdminCategoriesPage() {
                                                 </div>
                                                 <div className="flex flex-col">
                                                     <span className="font-bold text-slate-800">{c.name}</span>
-                                                    {["dental", "médico", "medico"].includes(c.name.toLowerCase()) && (
+                                                    {c.is_protected && (
                                                         <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Sistema</span>
                                                     )}
                                                 </div>
@@ -219,11 +220,11 @@ export default function AdminCategoriesPage() {
                                             >
                                                 <Edit className="h-4 w-4" />
                                             </Button>
-                                            {!["dental", "médico", "medico"].includes(c.name.toLowerCase()) && (
+                                            {!c.is_protected && (
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
-                                                    onClick={() => handleDelete(c.category_id, c.name)}
+                                                    onClick={() => handleDelete(c.category_id, c.name, c.is_protected)}
                                                     className="hover:bg-red-50 text-red-600 rounded-lg"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
@@ -249,7 +250,7 @@ export default function AdminCategoriesPage() {
                             <Input
                                 value={editingCategory?.name}
                                 onChange={e => setEditingCategory(prev => prev ? { ...prev, name: e.target.value } : { name: e.target.value })}
-                                disabled={["dental", "médico", "medico"].includes(editingCategory?.name?.toLowerCase() || "")}
+                                disabled={editingCategory?.is_protected}
                             />
                         </div>
                         <div className="space-y-2">
@@ -257,7 +258,7 @@ export default function AdminCategoriesPage() {
                             <Input
                                 value={editingCategory?.slug}
                                 onChange={e => setEditingCategory(prev => prev ? { ...prev, slug: e.target.value.toLowerCase().replace(/ /g, '-') } : { slug: e.target.value.toLowerCase().replace(/ /g, '-') })}
-                                disabled={["dental", "medico"].includes(editingCategory?.slug || "")}
+                                disabled={editingCategory?.is_protected}
                             />
                         </div>
                         <div className="space-y-2">
@@ -266,6 +267,7 @@ export default function AdminCategoriesPage() {
                                 className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                                 value={editingCategory?.parent_category_id || ""}
                                 onChange={e => setEditingCategory(prev => prev ? { ...prev, parent_category_id: e.target.value ? parseInt(e.target.value) : undefined } : { parent_category_id: e.target.value ? parseInt(e.target.value) : undefined })}
+                                disabled={editingCategory?.is_protected}
                             >
                                 <option value="">Ninguna (Principal)</option>
                                 {categories.filter(c => c.category_id !== editingCategory?.category_id).map(c => (

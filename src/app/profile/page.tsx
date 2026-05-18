@@ -148,8 +148,14 @@ function ProfileContent() {
 
     useEffect(() => {
         const tab = searchParams.get("tab") as TabKey | null;
-        if (tab && TABS.some(t => t.key === tab)) setActiveTab(tab);
-    }, [searchParams]);
+        if (tab && TABS.some(t => t.key === tab)) {
+            if (tab === "notifications" && !isSmtpActive) {
+                setActiveTab("profile");
+            } else {
+                setActiveTab(tab);
+            }
+        }
+    }, [searchParams, isSmtpActive]);
 
     // ─── Verificación en segundo plano para Mercado Pago ───
     const fetchProfile = useCallback(async () => {
@@ -551,7 +557,7 @@ function ProfileContent() {
 
                         {/* Navigation Tabs — vertical below avatar */}
                         <nav className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                            {TABS.map((tab, idx) => {
+                            {TABS.filter(tab => tab.key !== "notifications" || isSmtpActive).map((tab, idx) => {
                                 const Icon = tab.icon;
                                 const isActive = activeTab === tab.key;
                                 return (
@@ -1083,7 +1089,7 @@ function ProfileContent() {
                         )}
 
                         {/* ── TAB: NOTIFICACIONES ── */}
-                        {activeTab === "notifications" && (
+                        {activeTab === "notifications" && isSmtpActive && (
                             <div className="space-y-4">
                                 {notifications.length === 0 ? (
                                     <Card className="rounded-3xl shadow-lg border-slate-100">
