@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 function PedidosContent() {
-    const { token, user } = useAuthStore();
+    const { token, user, hasPermission } = useAuthStore();
     const [sales, setSales] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
@@ -68,7 +68,7 @@ function PedidosContent() {
     }, [token, filterType, debouncedSearch]);
 
     const handleApprovePayment = async (saleId: number) => {
-        if (!['admin', 'webmaster', 'empleado'].includes(user?.role?.toLowerCase() || '')) {
+        if (!hasPermission('orders:manage')) {
             toast.error("No tienes permisos para aprobar pagos");
             return;
         }
@@ -95,7 +95,7 @@ function PedidosContent() {
     }
 
     const handleCancelOrder = async (saleId: number) => {
-        if (!['admin', 'webmaster', 'empleado'].includes(user?.role?.toLowerCase() || '')) {
+        if (!hasPermission('orders:manage')) {
             toast.error("No tienes permisos suficientes");
             return;
         }

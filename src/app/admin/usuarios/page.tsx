@@ -194,7 +194,14 @@ export default function AdminUsersPage() {
                     </div>
                 </div>
                 <Button 
-                    onClick={() => { setEditingUser({ role: 'cliente' }); setIsDialogOpen(true); }}
+                    onClick={() => { 
+                        const defaultRole = availableRoles.find((r: any) => r.name === 'cliente');
+                        setEditingUser({ 
+                            role: 'cliente', 
+                            role_id: (defaultRole as any)?.id || 5 
+                        }); 
+                        setIsDialogOpen(true); 
+                    }}
                     className="bg-fuchsia-600 hover:bg-fuchsia-700 text-white rounded-2xl h-12 px-6 shadow-lg shadow-fuchsia-200"
                 >
                     <UserPlus className="mr-2 h-5 w-5" />
