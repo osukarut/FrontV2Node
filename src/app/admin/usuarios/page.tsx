@@ -231,7 +231,7 @@ export default function AdminUsersPage() {
                                         <TableCell className="px-6 py-3">
                                             <div className="flex items-center gap-4">
                                                 <div className="w-11 h-11 rounded-2xl bg-fuchsia-50 flex items-center justify-center font-bold text-fuchsia-600 shadow-sm border border-fuchsia-100">
-                                                    {u.full_name?.charAt(0).toUpperCase()}
+                                                    {(u.full_name || "").charAt(0).toUpperCase()}
                                                 </div>
                                                 <div>
                                                     <p className="font-bold text-slate-900 leading-tight">{u.full_name}</p>
@@ -249,7 +249,7 @@ export default function AdminUsersPage() {
                                                             u.role === 'repartidor' ? 'bg-orange-600' :
                                                                 'bg-slate-400'
                                                 } text-white px-3 py-1 rounded-lg border-none hover:opacity-90 transition-opacity`}>
-                                                {u.role.toUpperCase()}
+                                                {(u.role || "").toUpperCase()}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
@@ -368,7 +368,7 @@ export default function AdminUsersPage() {
                             >
                                 <option value="" disabled>Seleccionar Rol...</option>
                                 {availableRoles.map((r: any) => (
-                                    <option key={r.id} value={r.id}>{r.display_name.toUpperCase()}</option>
+                                    <option key={r.id} value={r.id}>{(r.display_name || "").toUpperCase()}</option>
                                 ))}
                             </select>
                         </div>
